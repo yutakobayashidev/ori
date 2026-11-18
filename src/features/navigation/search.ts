@@ -12,6 +12,7 @@ const workspaceSearch = z.object({
   browseConnection: text,
   article: text,
   activity: text,
+  agent: z.string().max(2048).optional().catch(undefined),
   conversation: text,
   view: z.enum(["now", "later", "waiting", "done", "all"]).optional().catch(undefined),
   accounts: flag,

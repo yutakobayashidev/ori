@@ -19,6 +19,7 @@ import { Route as HistoryRouteImport } from './routes/history'
 import { Route as DeckRouteImport } from './routes/deck'
 import { Route as BrowseRouteImport } from './routes/browse'
 import { Route as BoardRouteImport } from './routes/board'
+import { Route as AgentsRouteImport } from './routes/agents'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as FocusActivityIdRouteImport } from './routes/focus.$activityId'
 import { Route as ApiAuthRouteImport } from './routes/api/auth'
@@ -28,6 +29,7 @@ import { Route as ApiExecutionEventsRouteImport } from './routes/api/execution/e
 import { Route as ApiExecutionArtifactsRouteImport } from './routes/api/execution/artifacts'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth/callback'
+import { Route as ApiAgentsEventsRouteImport } from './routes/api/agents/events'
 import { Route as ApiActivitiesEventsRouteImport } from './routes/api/activities/events'
 
 const VitalsRoute = VitalsRouteImport.update({
@@ -80,6 +82,11 @@ const BoardRoute = BoardRouteImport.update({
   path: '/board',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AgentsRoute = AgentsRouteImport.update({
+  id: '/agents',
+  path: '/agents',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -125,6 +132,11 @@ const ApiAuthCallbackRoute = ApiAuthCallbackRouteImport.update({
   path: '/callback',
   getParentRoute: () => ApiAuthRoute,
 } as any)
+const ApiAgentsEventsRoute = ApiAgentsEventsRouteImport.update({
+  id: '/api/agents/events',
+  path: '/api/agents/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiActivitiesEventsRoute = ApiActivitiesEventsRouteImport.update({
   id: '/api/activities/events',
   path: '/api/activities/events',
@@ -133,6 +145,7 @@ const ApiActivitiesEventsRoute = ApiActivitiesEventsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/agents': typeof AgentsRoute
   '/board': typeof BoardRoute
   '/browse': typeof BrowseRoute
   '/deck': typeof DeckRoute
@@ -146,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/api/auth': typeof ApiAuthRouteWithChildren
   '/focus/$activityId': typeof FocusActivityIdRoute
   '/api/activities/events': typeof ApiActivitiesEventsRoute
+  '/api/agents/events': typeof ApiAgentsEventsRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/execution/artifacts': typeof ApiExecutionArtifactsRoute
@@ -155,6 +169,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/agents': typeof AgentsRoute
   '/board': typeof BoardRoute
   '/browse': typeof BrowseRoute
   '/deck': typeof DeckRoute
@@ -168,6 +183,7 @@ export interface FileRoutesByTo {
   '/api/auth': typeof ApiAuthRouteWithChildren
   '/focus/$activityId': typeof FocusActivityIdRoute
   '/api/activities/events': typeof ApiActivitiesEventsRoute
+  '/api/agents/events': typeof ApiAgentsEventsRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/execution/artifacts': typeof ApiExecutionArtifactsRoute
@@ -178,6 +194,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/agents': typeof AgentsRoute
   '/board': typeof BoardRoute
   '/browse': typeof BrowseRoute
   '/deck': typeof DeckRoute
@@ -191,6 +208,7 @@ export interface FileRoutesById {
   '/api/auth': typeof ApiAuthRouteWithChildren
   '/focus/$activityId': typeof FocusActivityIdRoute
   '/api/activities/events': typeof ApiActivitiesEventsRoute
+  '/api/agents/events': typeof ApiAgentsEventsRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/execution/artifacts': typeof ApiExecutionArtifactsRoute
@@ -202,6 +220,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/agents'
     | '/board'
     | '/browse'
     | '/deck'
@@ -215,6 +234,7 @@ export interface FileRouteTypes {
     | '/api/auth'
     | '/focus/$activityId'
     | '/api/activities/events'
+    | '/api/agents/events'
     | '/api/auth/callback'
     | '/api/auth/login'
     | '/api/execution/artifacts'
@@ -224,6 +244,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/agents'
     | '/board'
     | '/browse'
     | '/deck'
@@ -237,6 +258,7 @@ export interface FileRouteTypes {
     | '/api/auth'
     | '/focus/$activityId'
     | '/api/activities/events'
+    | '/api/agents/events'
     | '/api/auth/callback'
     | '/api/auth/login'
     | '/api/execution/artifacts'
@@ -246,6 +268,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/agents'
     | '/board'
     | '/browse'
     | '/deck'
@@ -259,6 +282,7 @@ export interface FileRouteTypes {
     | '/api/auth'
     | '/focus/$activityId'
     | '/api/activities/events'
+    | '/api/agents/events'
     | '/api/auth/callback'
     | '/api/auth/login'
     | '/api/execution/artifacts'
@@ -269,6 +293,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AgentsRoute: typeof AgentsRoute
   BoardRoute: typeof BoardRoute
   BrowseRoute: typeof BrowseRoute
   DeckRoute: typeof DeckRoute
@@ -282,6 +307,7 @@ export interface RootRouteChildren {
   ApiAuthRoute: typeof ApiAuthRouteWithChildren
   FocusActivityIdRoute: typeof FocusActivityIdRoute
   ApiActivitiesEventsRoute: typeof ApiActivitiesEventsRoute
+  ApiAgentsEventsRoute: typeof ApiAgentsEventsRoute
   ApiExecutionArtifactsRoute: typeof ApiExecutionArtifactsRoute
   ApiExecutionEventsRoute: typeof ApiExecutionEventsRoute
   ApiResearchEventsRoute: typeof ApiResearchEventsRoute
@@ -360,6 +386,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BoardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agents': {
+      id: '/agents'
+      path: '/agents'
+      fullPath: '/agents'
+      preLoaderRoute: typeof AgentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -423,6 +456,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthCallbackRouteImport
       parentRoute: typeof ApiAuthRoute
     }
+    '/api/agents/events': {
+      id: '/api/agents/events'
+      path: '/api/agents/events'
+      fullPath: '/api/agents/events'
+      preLoaderRoute: typeof ApiAgentsEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/activities/events': {
       id: '/api/activities/events'
       path: '/api/activities/events'
@@ -448,6 +488,7 @@ const ApiAuthRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AgentsRoute: AgentsRoute,
   BoardRoute: BoardRoute,
   BrowseRoute: BrowseRoute,
   DeckRoute: DeckRoute,
@@ -461,6 +502,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthRoute: ApiAuthRouteWithChildren,
   FocusActivityIdRoute: FocusActivityIdRoute,
   ApiActivitiesEventsRoute: ApiActivitiesEventsRoute,
+  ApiAgentsEventsRoute: ApiAgentsEventsRoute,
   ApiExecutionArtifactsRoute: ApiExecutionArtifactsRoute,
   ApiExecutionEventsRoute: ApiExecutionEventsRoute,
   ApiResearchEventsRoute: ApiResearchEventsRoute,

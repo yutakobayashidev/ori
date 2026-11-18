@@ -9,6 +9,7 @@ import {
   Search,
   Columns3,
   History,
+  Terminal,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Avatar, AvatarFallback } from "#/components/ui/avatar";
@@ -47,6 +48,7 @@ export function WorkspaceNavigation({
   const navigation = [
     { title: "Home", to: "/", icon: House, active: pathname === "/" },
     { title: "Board", to: "/board", icon: Columns3, active: pathname === "/board" },
+    { title: "Agents", to: "/agents", icon: Terminal, active: pathname === "/agents" },
     { title: "History", to: "/history", icon: History, active: pathname === "/history" },
     {
       title: "Vitals",
