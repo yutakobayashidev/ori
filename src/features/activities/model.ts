@@ -54,29 +54,10 @@ const base = {
   sources: z.array(z.discriminatedUnion("kind", [messageSource, lifeSource])).max(20),
 };
 const activityProposal = z
-  .discriminatedUnion("kind", [
-    z.strictObject({ ...base, kind: z.literal("task") }),
-    z.strictObject({
-      ...base,
-      kind: z.literal("reply"),
-      reply: z.strictObject({
-        recipientName: required(300),
-        sourceId,
-        context: required(8000),
-        draft: required(16000).optional(),
-      }),
-    }),
-  ])
+  .strictObject({ ...base, kind: z.literal("task") })
   .superRefine((value, ctx) => {
     if (new Set(value.sources.map((source) => source.id)).size !== value.sources.length)
       ctx.addIssue({ code: "custom", message: "Source IDs must be unique." });
-    if (
-      value.kind === "reply" &&
-      !value.sources.some(
-        (source) => source.kind === "message" && source.id === value.reply.sourceId,
-      )
-    )
-      ctx.addIssue({ code: "custom", message: "The reply must reference a message source." });
   });
 export const getActivityContextInput = z.strictObject({
   activityIds: z.array(id).max(50).optional(),
@@ -104,7 +85,6 @@ const activityOverrides = z.strictObject({
   title: required(300).optional(),
   nextAction: required(2000).optional(),
   detail: z.string().max(8000).optional(),
-  draft: z.string().max(16000).optional(),
   section: section.optional(),
   estimatedMinutes: z.number().int().positive().optional(),
   remainingMinutes: z.number().int().nonnegative().optional(),
@@ -122,14 +102,13 @@ export const updateActivityUserInput = z
           "title",
           "nextAction",
           "detail",
-          "draft",
           "section",
           "estimatedMinutes",
           "remainingMinutes",
           "dueDate",
         ]),
       )
-      .max(8)
+      .max(7)
       .optional(),
   })
   .refine(
@@ -166,16 +145,12 @@ export const updateActivityProgressInput = z
     id,
     reason: required(2000),
     state: activityState.optional(),
-    draft: required(16000).optional(),
     remainingMinutes: z.number().int().nonnegative().optional(),
     evidence: z.array(progressEvidence).min(1).max(20),
   })
   .refine(
-    (value) =>
-      value.state !== undefined ||
-      value.draft !== undefined ||
-      value.remainingMinutes !== undefined,
-    "Choose a state, draft or remaining-time change.",
+    (value) => value.state !== undefined || value.remainingMinutes !== undefined,
+    "Choose a state or remaining-time change.",
   );
 export type ActivityAssessment = {
   reason: string;

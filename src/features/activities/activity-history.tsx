@@ -141,15 +141,10 @@ function fields(snapshot: ActivityAuditSnapshot | null): Record<string, unknown>
     Details: userOverrides.detail ?? proposal.detail,
     Status: stateLabels[snapshot.userState],
     Section: userOverrides.section ?? proposal.recommendation?.section,
-    "Reply draft":
-      proposal.kind === "reply" ? (userOverrides.draft ?? proposal.reply.draft) : undefined,
-    "Reply recipient": proposal.kind === "reply" ? proposal.reply.recipientName : undefined,
-    "Reply context": proposal.kind === "reply" ? proposal.reply.context : undefined,
     "Proposed title": proposal.title,
     "Proposed next action": proposal.nextAction,
     "Proposed due date": proposal.dueDate,
     "Proposed details": proposal.detail,
-    "Proposed reply draft": proposal.kind === "reply" ? proposal.reply.draft : undefined,
     Recommendation: proposal.recommendation?.reason,
     "Progress assessment": assessment?.reason,
     Evidence: assessment?.evidence
@@ -196,7 +191,6 @@ function ChangeEntry({ entry }: { entry: ActivityAuditEntry }) {
     "Proposed next action": "Next action",
     "Proposed due date": "Due date",
     "Proposed details": "Details",
-    "Proposed reply draft": "Reply draft",
   };
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((key) => {
     if (JSON.stringify(before[key]) === JSON.stringify(after[key])) return false;

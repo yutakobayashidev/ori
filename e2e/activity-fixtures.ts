@@ -11,14 +11,6 @@ import { openDatabase } from "../src/features/storage/database.server";
 import { expect, test as base } from "./fixtures";
 import { ActivitiesPage } from "./models/ActivitiesPage";
 import { HomePage } from "./models/HomePage";
-import { MessagesPage } from "./models/MessagesPage";
-
-class ActivityMessagesPage extends MessagesPage {
-  override async goTo(search = "") {
-    await super.goTo(search);
-    await expect(this.rows.first()).toHaveCount(1);
-  }
-}
 
 class ActivityHomePage extends HomePage {
   override async goTo(search = "") {
@@ -40,7 +32,7 @@ export const activityProposals: ActivityProposal[] = [
   ...["Propose review times", "Send the completed documents"].map(
     (title, index): ActivityProposal => ({
       id: index === 0 ? "review-times" : "send-documents",
-      kind: "reply",
+      kind: "task",
       title,
       nextAction:
         index === 0
@@ -63,15 +55,6 @@ export const activityProposals: ActivityProposal[] = [
               : "Please share the completed documents when they are ready.",
         },
       ],
-      reply: {
-        recipientName: "Haruka Aoki",
-        sourceId: `request-${index}`,
-        context: "Arrange the design review",
-        draft:
-          index === 0
-            ? "Could we meet on Tuesday or Thursday?"
-            : "The completed review documents are ready.",
-      },
     }),
   ),
 ];
@@ -130,7 +113,7 @@ function clearActivities() {
   const database = openDatabase(path);
   try {
     database.$client.exec(
-      "DELETE FROM beeper_message_sends; DELETE FROM beeper_messages; DELETE FROM beeper_conversations; DELETE FROM beeper_media_assets; DELETE FROM activity_audit; DELETE FROM communication_logs; DELETE FROM activities; DELETE FROM activity_receipts; DELETE FROM activity_revision;",
+      "DELETE FROM activity_audit; DELETE FROM communication_logs; DELETE FROM activities; DELETE FROM activity_receipts; DELETE FROM activity_revision;",
     );
   } finally {
     database.$client.close();
@@ -143,9 +126,6 @@ export const test = base.extend<{
 }>({
   homePage: async ({ page }, use) => {
     await use(new ActivityHomePage(page));
-  },
-  messagesPage: async ({ page }, use) => {
-    await use(new ActivityMessagesPage(page));
   },
   resetActivities: [
     // oxlint-disable-next-line no-empty-pattern -- Playwright requires destructured fixture arguments.

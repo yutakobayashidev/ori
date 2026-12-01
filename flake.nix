@@ -22,7 +22,7 @@
             inherit (finalAttrs) pname version src;
             pnpm = pkgs.pnpm_11;
             fetcherVersion = 4;
-            hash = "sha256-gtBfxZVkVDQQlOsU1qsEgbik3OurZx+cHmLXyD7I/ig=";
+            hash = "sha256-/8qysiT59zmN1g1Xo/pkmjCP/Jtn3NdFuIQPK/NWBmo=";
           };
 
           nativeBuildInputs = with pkgs; [
@@ -46,8 +46,6 @@
               --add-flags "$out/lib/twitter-lite/server/index.mjs"
             makeWrapper ${nixpkgs.lib.getExe pkgs.nodejs_22} $out/bin/twitter-lite-backup \
               --add-flags "$out/lib/twitter-lite/server/tools/backup-database.js"
-            makeWrapper ${nixpkgs.lib.getExe pkgs.nodejs_22} $out/bin/twitter-lite-events-worker \
-              --add-flags "$out/lib/twitter-lite/server/tools/events-worker.js"
             runHook postInstall
           '';
 
@@ -115,6 +113,13 @@
       nixosModules.default = { config, lib, pkgs, ... }:
         let cfg = config.services.twitter-lite;
         in {
+          imports = [
+            (lib.mkRemovedOptionModule [ "services" "twitter-lite" "credentialKeyFile" ]
+              "Mastodon connections were removed; the credential key is no longer used.")
+            (lib.mkRemovedOptionModule [ "services" "twitter-lite" "mastodonOrigins" ]
+              "Mastodon reading was removed; use Noren instead.")
+          ];
+
           options.services.twitter-lite = {
             enable = lib.mkEnableOption "Personal Workspace";
 
@@ -128,7 +133,7 @@
             relayBaseUrl = lib.mkOption {
               type = lib.types.nonEmptyStr;
               example = "http://127.0.0.1:6900";
-              description = "Base URL of the Twitter relay.";
+              description = "Base URL of the Twitter relay used by Research.";
             };
 
             publicOrigin = lib.mkOption {
@@ -140,20 +145,6 @@
             allowedLogin = lib.mkOption {
               type = lib.types.nonEmptyStr;
               description = "Tailscale login allowed to access this personal workspace.";
-            };
-
-            credentialKeyFile = lib.mkOption {
-              type = lib.types.nullOr lib.types.str;
-              default = null;
-              example = "/var/lib/secrets/twitter-lite-key";
-              description = "Runtime file containing the base64-encoded 32-byte credential encryption key. Never put this key in the Nix store.";
-            };
-
-            mastodonOrigins = lib.mkOption {
-              type = lib.types.listOf lib.types.nonEmptyStr;
-              default = [ ];
-              example = [ "https://mastodon.social" ];
-              description = "Allowed Mastodon HTTPS origins, without trailing slashes.";
             };
 
             port = lib.mkOption {
@@ -175,17 +166,12 @@
                 TWITTER_LITE_ORIGIN = cfg.publicOrigin;
                 TWITTER_LITE_ALLOWED_LOGIN = cfg.allowedLogin;
                 TWITTER_LITE_DB_PATH = "/var/lib/twitter-lite/workspace.sqlite";
-                TWITTER_LITE_MASTODON_ORIGINS = lib.concatStringsSep "," cfg.mastodonOrigins;
-              } // lib.optionalAttrs (cfg.credentialKeyFile != null) {
-                TWITTER_LITE_CREDENTIAL_KEY_FILE = "%d/credential-key";
               };
               serviceConfig = {
                 DynamicUser = true;
                 StateDirectory = "twitter-lite";
                 StateDirectoryMode = "0700";
                 UMask = "0077";
-                LoadCredential = lib.optional (cfg.credentialKeyFile != null)
-                  "credential-key:${cfg.credentialKeyFile}";
                 ExecStart = lib.getExe cfg.package;
                 Restart = "on-failure";
               };

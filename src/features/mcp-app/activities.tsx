@@ -4,8 +4,6 @@ import { ActivityCard } from "#/features/activities/activity-card";
 import { ActivityFeedback } from "#/features/activities/activity-controls";
 import { ActivityStoreProvider, type ActivityStore } from "#/features/activities/activity-store";
 import type { ActivityContext } from "#/features/activities/model";
-import { ReplyActivityDetail } from "#/features/activities/reply-activity-detail";
-import type { ActivityMessagingTransport } from "#/features/activities/messaging-client";
 import type { ActivityHistoryTransport } from "#/features/activities/history-client";
 
 type CallTool = (name: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
@@ -27,27 +25,6 @@ export function Activities({
   callTool: CallTool;
   toolArguments?: Record<string, unknown>;
 }) {
-  const messaging = useMemo<ActivityMessagingTransport>(
-    () => ({
-      readConversation: async (input) =>
-        (await callTool("read_activity_conversation", input)) as unknown as Awaited<
-          ReturnType<ActivityMessagingTransport["readConversation"]>
-        >,
-      sendReply: async (input) =>
-        (await callTool("send_activity_reply", input)) as unknown as Awaited<
-          ReturnType<ActivityMessagingTransport["sendReply"]>
-        >,
-      getSend: async (input) =>
-        (await callTool("get_message_send", input)) as unknown as Awaited<
-          ReturnType<ActivityMessagingTransport["getSend"]>
-        >,
-      getAsset: async (input) =>
-        (await callTool("get_beeper_asset", input)) as unknown as Awaited<
-          ReturnType<ActivityMessagingTransport["getAsset"]>
-        >,
-    }),
-    [callTool],
-  );
   const history = useMemo<ActivityHistoryTransport>(
     () => ({
       changes: async (input) =>
@@ -76,7 +53,6 @@ export function Activities({
   const reading = useRef(false);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState("");
-  const [replyId, setReplyId] = useState("");
   const accept = useCallback((page: ActivityContext) => {
     if (page.revision < current.current.revision) return;
     current.current = page;
@@ -187,11 +163,9 @@ export function Activities({
       void attempt();
     });
   };
-  const reply = snapshot.activities.find((activity) => activity.id === replyId);
   return (
     <ActivityStoreProvider
       value={{
-        messaging,
         history,
         revision: snapshot.revision,
         currentRevision: () => current.current.revision,
@@ -206,13 +180,8 @@ export function Activities({
     >
       <section className="@container min-w-0" aria-label="Activities">
         <header className="flex items-center justify-between gap-3 p-4">
-          <h1 className="text-lg font-semibold">{reply ? "Reply activity" : "Activities"}</h1>
+          <h1 className="text-lg font-semibold">Activities</h1>
           <div className="flex gap-2">
-            {reply && (
-              <Button variant="outline" size="sm" onClick={() => setReplyId("")}>
-                Back to activities
-              </Button>
-            )}
             <Button
               variant="outline"
               size="sm"
@@ -226,41 +195,24 @@ export function Activities({
         <div className="px-4">
           <ActivityFeedback />
         </div>
-        {reply ? (
-          <div className="flex min-w-0 flex-col @min-[780px]:h-[min(760px,90vh)] @min-[780px]:min-h-0">
-            <ReplyActivityDetail key={reply.id} activity={reply} />
-          </div>
-        ) : (
-          <div className="grid gap-3 p-4 pt-0">
-            {snapshot.activities.length === 0 && !loading && (
-              <p className="text-sm text-muted-foreground">No activities yet.</p>
-            )}
-            {snapshot.activities.map((activity) => (
-              <ActivityCard
-                key={activity.id}
-                activity={activity}
-                expanded={expanded === activity.id}
-                onToggle={() => setExpanded(expanded === activity.id ? "" : activity.id)}
-                replyLink={
-                  activity.effective.kind === "reply" ? (
-                    <Button
-                      className="mt-4"
-                      variant="outline"
-                      onClick={() => setReplyId(activity.id)}
-                    >
-                      Review reply to {activity.effective.reply.recipientName}
-                    </Button>
-                  ) : undefined
-                }
-              />
-            ))}
-            {snapshot.nextCursor && (
-              <Button variant="outline" disabled={busy || loading} onClick={() => void loadMore()}>
-                Load more activities
-              </Button>
-            )}
-          </div>
-        )}
+        <div className="grid gap-3 p-4 pt-0">
+          {snapshot.activities.length === 0 && !loading && (
+            <p className="text-sm text-muted-foreground">No activities yet.</p>
+          )}
+          {snapshot.activities.map((activity) => (
+            <ActivityCard
+              key={activity.id}
+              activity={activity}
+              expanded={expanded === activity.id}
+              onToggle={() => setExpanded(expanded === activity.id ? "" : activity.id)}
+            />
+          ))}
+          {snapshot.nextCursor && (
+            <Button variant="outline" disabled={busy || loading} onClick={() => void loadMore()}>
+              Load more activities
+            </Button>
+          )}
+        </div>
       </section>
     </ActivityStoreProvider>
   );

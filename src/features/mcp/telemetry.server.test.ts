@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
-import { SpanKind, SpanStatusCode, context, propagation } from "@opentelemetry/api";
+import { SpanKind, SpanStatusCode, context, propagation, trace } from "@opentelemetry/api";
 import { InMemorySpanExporter } from "@opentelemetry/sdk-trace";
 import { McpRequestSpanProcessor, mcpRequestPropagator } from "../observability/mcp-tracing.server";
 import {
@@ -10,7 +10,6 @@ import {
 } from "@opentelemetry/sdk-metrics";
 import { NodeSDK } from "@opentelemetry/sdk-node";
 import { handleMcpRequest, registerResearchTools } from "./http.server";
-import { traceEventDelivery } from "../mcp-events/telemetry.server";
 
 vi.mock("./oauth.server", () => ({ authorizeMcpRequest: async () => null }));
 const spans = new InMemorySpanExporter();
@@ -112,13 +111,10 @@ it("starts a separate trace per request while preserving downstream child contex
   const carrier: Record<string, string> = {};
   const incoming = "00-11111111111111111111111111111111-2222222222222222-01";
   const firstResponse = await callTool(async () => {
-    await traceEventDelivery(
-      { name: "activity.created", eventId: "event", subscriptionId: "sub", attempt: 1 },
-      async () => {
-        propagation.inject(context.active(), carrier);
-        return { status: 204, body: "" };
-      },
-    );
+    await trace.getTracer("test").startActiveSpan("downstream call", async (span) => {
+      propagation.inject(context.active(), carrier);
+      span.end();
+    });
     return { ok: true };
   }, incoming);
   expect(firstResponse.status).toBe(200);
@@ -128,7 +124,7 @@ it("starts a separate trace per request while preserving downstream child contex
   expect(requests).toHaveLength(2);
   expect(new Set(requests.map((span) => span.spanContext().traceId)).size).toBe(2);
   expect(requests.every((span) => span.links.length === 1)).toBe(true);
-  const child = spans.getFinishedSpans().find((span) => span.name === "mcp.event activity.created");
+  const child = spans.getFinishedSpans().find((span) => span.name === "downstream call");
   expect(child?.spanContext().traceId).toBe(requests[0]?.spanContext().traceId);
   expect(child?.parentSpanContext?.spanId).toBe(requests[0]?.spanContext().spanId);
   expect(child?.links).toHaveLength(0);
@@ -174,56 +170,4 @@ it("marks unexpected handler exceptions as MCP errors", async () => {
       }),
     ]),
   );
-});
-
-it("traces event retry metadata while preserving responses, validation and thrown errors", async () => {
-  const input = { name: "activity.created", eventId: "event", subscriptionId: "sub", attempt: 1 };
-  const failure = new Error("private callback credential");
-  await expect(
-    traceEventDelivery(input, async () => {
-      throw failure;
-    }),
-  ).rejects.toBe(failure);
-  await expect(
-    traceEventDelivery({ ...input, attempt: 2 }, async () => ({
-      status: 503,
-      body: "private body",
-    })),
-  ).resolves.toEqual({ status: 503, body: "private body" });
-  await expect(
-    traceEventDelivery(
-      { ...input, attempt: 3 },
-      async () => ({ status: 200, body: "wrong challenge" }),
-      () => {
-        throw failure;
-      },
-    ),
-  ).rejects.toBe(failure);
-  await expect(
-    traceEventDelivery({ ...input, attempt: 4 }, async () => ({ status: 204, body: "" })),
-  ).resolves.toEqual({ status: 204, body: "" });
-  await processor.forceFlush();
-  const attempts = spans.getFinishedSpans();
-  expect(attempts.map((span) => span.attributes["mcp.delivery.attempt"])).toEqual([1, 2, 3, 4]);
-  expect(attempts.map((span) => span.attributes["error.type"])).toEqual([
-    "transport_error",
-    "503",
-    "validation_error",
-    undefined,
-  ]);
-  expect(attempts.map((span) => span.status.code)).toEqual([
-    SpanStatusCode.ERROR,
-    SpanStatusCode.ERROR,
-    SpanStatusCode.ERROR,
-    SpanStatusCode.UNSET,
-  ]);
-  expect(
-    JSON.stringify(
-      attempts.map((span) => ({
-        attributes: span.attributes,
-        events: span.events,
-        status: span.status,
-      })),
-    ),
-  ).not.toContain("private");
 });

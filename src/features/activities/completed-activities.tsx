@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { Dialog } from "#/components/dialog";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -93,17 +92,6 @@ export function CompletedActivities({
                   expanded={expandedId === activity.id}
                   onToggle={() =>
                     setExpandedId(expandedId === activity.id ? undefined : activity.id)
-                  }
-                  replyLink={
-                    activity.effective.kind === "reply" ? (
-                      <Link
-                        to="/support"
-                        search={{ activity: activity.id, view: "all" }}
-                        className="mt-4 inline-block text-sm underline underline-offset-4"
-                      >
-                        Review reply to {activity.effective.reply.recipientName}
-                      </Link>
-                    ) : undefined
                   }
                 />
               </div>

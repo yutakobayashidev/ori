@@ -724,12 +724,7 @@ function ResearchComposer({
                       )
                     }
                   />
-                  {connection.displayName} ·{" "}
-                  {connection.platform === "twitter"
-                    ? "Twitter"
-                    : connection.platform === "mastodon"
-                      ? "Mastodon"
-                      : "Reddit"}
+                  {connection.displayName} · Twitter
                 </label>
               ))
             )}

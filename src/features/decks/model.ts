@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { mastodonSourceSchema } from "#/features/platforms/mastodon-source";
-import { redditSourceSchema } from "#/features/platforms/reddit-source";
 import {
   buildSearchQuery,
   normalizeListTarget,
@@ -66,11 +64,7 @@ export const columnSchema = z
     id: z.string().min(1).max(128),
     title: z.string().trim().min(1).max(80),
     connectionId: z.string().min(1),
-    source: z.union([
-      z.discriminatedUnion("kind", [searchSourceSchema, userSourceSchema, listSourceSchema]),
-      mastodonSourceSchema,
-      redditSourceSchema,
-    ]),
+    source: z.discriminatedUnion("kind", [searchSourceSchema, userSourceSchema, listSourceSchema]),
   })
   .strict();
 

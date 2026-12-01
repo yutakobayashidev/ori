@@ -8,11 +8,8 @@ import { openDatabase } from "../src/features/storage/database.server";
 import { WorkspacePage } from "./models/WorkspacePage";
 import { AuthPage } from "./models/AuthPage";
 import { OnboardingPage } from "./models/OnboardingPage";
-import { ConnectedAccountsDialog } from "./models/ConnectedAccountsDialog";
 import { HomePage } from "./models/HomePage";
-import { MessagesPage } from "./models/MessagesPage";
 import { JournalPage } from "./models/JournalPage";
-import { ReaderPage } from "./models/ReaderPage";
 import { VitalsPage } from "./models/VitalsPage";
 import { DeckPage } from "./models/DeckPage";
 import { ResearchPage } from "./models/ResearchPage";
@@ -21,11 +18,8 @@ export const test = base.extend<{
   workspacePage: WorkspacePage;
   authPage: AuthPage;
   onboardingPage: OnboardingPage;
-  connectedAccounts: ConnectedAccountsDialog;
   homePage: HomePage;
-  messagesPage: MessagesPage;
   journalPage: JournalPage;
-  readerPage: ReaderPage;
   vitalsPage: VitalsPage;
   deckPage: DeckPage;
   researchPage: ResearchPage;
@@ -42,20 +36,11 @@ export const test = base.extend<{
   onboardingPage: async ({ page }, use) => {
     await use(new OnboardingPage(page));
   },
-  connectedAccounts: async ({ page }, use) => {
-    await use(new ConnectedAccountsDialog(page));
-  },
   homePage: async ({ page }, use) => {
     await use(new HomePage(page));
   },
-  messagesPage: async ({ page }, use) => {
-    await use(new MessagesPage(page));
-  },
   journalPage: async ({ page }, use) => {
     await use(new JournalPage(page));
-  },
-  readerPage: async ({ page }, use) => {
-    await use(new ReaderPage(page));
   },
   vitalsPage: async ({ page }, use) => {
     await use(new VitalsPage(page));
@@ -118,7 +103,7 @@ export const test = base.extend<{
         throw new Error("Isolated E2E database is required.");
       const database = openDatabase(path).$client;
       database.pragma("foreign_keys = ON");
-      database.exec("DELETE FROM decks; DELETE FROM legacy_imports;");
+      database.exec("DELETE FROM decks;");
       database.close();
       rmSync(join(dirname(path), "journal"), { recursive: true, force: true });
       rmSync(join(dirname(path), "routines"), { recursive: true, force: true });

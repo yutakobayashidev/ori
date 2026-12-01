@@ -13,12 +13,10 @@ import {
   scheduleLabel,
 } from "#/features/routines/routine-schedule";
 import type { RoutineDefinition } from "#/features/routines/routine-model";
-import { Dialog } from "#/components/dialog";
 import { Button } from "#/components/ui/button";
 import { SidebarInset, SidebarProvider } from "#/components/ui/sidebar";
 import { TooltipProvider } from "#/components/ui/tooltip";
 import { WorkspaceNavigation } from "#/components/workspace-navigation";
-import { articles } from "#/features/inbox/mock-articles";
 import { useUrlState } from "#/features/navigation/use-url-state";
 import { useActivities } from "#/features/activities/activity-state";
 import { CodexUsage } from "#/features/codex-usage/codex-usage";
@@ -87,12 +85,6 @@ export function HomePage() {
   } | null>(null);
   const [notice, setNotice] = useState("");
   const [search, updateSearch] = useUrlState();
-  const articleId = search.article;
-  const openContact = (id: string) =>
-    void navigate({ to: "/support", search: { activity: id, view: "all" } });
-  const setArticleId = (id: string | undefined) =>
-    updateSearch({ article: id, conversation: undefined });
-  const article = articles.find((item) => item.id === articleId);
   const currentEntries = entries.filter(
     (entry) => !entries.some((other) => other.correctionOf === entry.id),
   );
@@ -103,20 +95,10 @@ export function HomePage() {
     input.current?.focus();
   }
   function interpret() {
-    const result = interpretAction(
-      prompt,
-      [
-        ...tasks,
-        ...activities
-          .filter((item) => item.effective.kind === "task")
-          .map((item) => item.effective),
-      ],
-      activities.flatMap((item) =>
-        item.effective.kind === "reply"
-          ? [{ id: item.id, name: item.effective.reply.recipientName }]
-          : [],
-      ),
-    );
+    const result = interpretAction(prompt, [
+      ...tasks,
+      ...activities.filter((item) => item.effective.kind === "task").map((item) => item.effective),
+    ]);
     if ("error" in result) {
       setNotice(result.error);
       setProposal(null);
@@ -184,15 +166,6 @@ export function HomePage() {
           ),
         );
         break;
-      case "contact":
-        openContact(action.id);
-        break;
-      case "contact-status":
-        if (
-          !(await change(action.id, { state: action.status === "later" ? "deferred" : "waiting" }))
-        )
-          return;
-        break;
       case "journal":
         if (
           !(await appendEntry({ kind: action.kind, text: action.text, source: "", occurredAt: "" }))
@@ -241,7 +214,7 @@ export function HomePage() {
                 <h1 className="mt-px-12 text-home-greeting font-book tracking-home leading-normal max-md:text-ui-25">
                   <Greeting name={auth.owner?.name} />
                 </h1>
-                <DailyBrief onOpenContact={openContact} />
+                <DailyBrief />
               </header>
               <TaskComposer
                 routines={routines.data ?? []}
@@ -277,20 +250,12 @@ export function HomePage() {
                 inputRef={input}
                 disabled={busy || loading}
                 isLegacyAction={(() => {
-                  const result = interpretAction(
-                    prompt,
-                    [
-                      ...tasks,
-                      ...activities
-                        .filter((item) => item.effective.kind === "task")
-                        .map((item) => item.effective),
-                    ],
-                    activities.flatMap((item) =>
-                      item.effective.kind === "reply"
-                        ? [{ id: item.id, name: item.effective.reply.recipientName }]
-                        : [],
-                    ),
-                  );
+                  const result = interpretAction(prompt, [
+                    ...tasks,
+                    ...activities
+                      .filter((item) => item.effective.kind === "task")
+                      .map((item) => item.effective),
+                  ]);
                   return (
                     "action" in result &&
                     (result.action.type !== "add-task" || result.action.section === "optional")
@@ -484,29 +449,6 @@ export function HomePage() {
                       </button>
                     )}
                   </section>
-                  <section className="mb-px-36">
-                    <header className="mb-px-12 flex items-center justify-between">
-                      <h2 className="text-ui-14 font-semibold">Reading</h2>
-                      <Link
-                        className="p-px-6 text-muted-foreground"
-                        to="/inbox"
-                        aria-label="Open reader"
-                      >
-                        <ArrowUpRight className="size-4" />
-                      </Link>
-                    </header>
-                    {articles.slice(0, 2).map((item) => (
-                      <button
-                        type="button"
-                        className="flex w-full cursor-pointer flex-col gap-px-6 py-px-12 text-left text-ui-13 leading-relaxed-copy wrap-anywhere"
-                        key={item.id}
-                        onClick={() => setArticleId(item.id)}
-                      >
-                        <span className="text-xs text-muted-foreground">{item.source}</span>
-                        <span>{item.title}</span>
-                      </button>
-                    ))}
-                  </section>
                   <Link
                     to="/deck"
                     className="flex items-center justify-between text-ui-12 text-muted-foreground"
@@ -519,20 +461,6 @@ export function HomePage() {
             </div>
           </div>
         </SidebarInset>
-        {article && (
-          <Dialog
-            title={article.title}
-            className="sm:max-w-3xl"
-            onClose={() => setArticleId(undefined)}
-          >
-            <p className="text-xs text-muted-foreground">{article.source}</p>
-            {article.paragraphs.map((text) => (
-              <p className="text-sm leading-8" key={text}>
-                {text}
-              </p>
-            ))}
-          </Dialog>
-        )}
       </SidebarProvider>
       {builder && (
         <RoutineBuilderSheet

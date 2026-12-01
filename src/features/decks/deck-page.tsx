@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { AppShell } from "#/components/app-shell";
@@ -8,7 +7,6 @@ import { Icon } from "#/components/icon";
 import { Button } from "#/components/ui/button";
 import {
   Empty,
-  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -23,7 +21,6 @@ import {
   sameCitationSource,
   useCitationNavigation,
 } from "#/features/research/use-citation-navigation";
-import { ColumnEditor } from "./column-editor";
 import { type ColumnRegistry, useColumnTools } from "./column-tools";
 import { ResearchColumn } from "./deck-column";
 import { DeckSwitcher } from "./deck-switcher";
@@ -33,12 +30,8 @@ import { useDeck } from "./use-deck";
 import { useDeckTools } from "./webmcp-tools";
 
 export function DeckPage() {
-  const oauthResult = useLocation({
-    select: (location) => new URLSearchParams(location.searchStr).get("mastodon"),
-  });
   const [registry] = useState<ColumnRegistry>(() => new Map());
   const [researchDeckBindings] = useState(() => new Map<string, string>());
-  const [editing, setEditing] = useState<{ id: string } | "new" | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [deckDialog, setDeckDialog] = useState<"create" | "delete" | null>(null);
   const [newDeckTitle, setNewDeckTitle] = useState("");
@@ -51,15 +44,13 @@ export function DeckPage() {
     persist,
     createTemporary,
     refresh,
-    importLegacy,
-    legacyAvailable,
     storageError,
     save,
     create,
     select,
     remove,
     getWorkspace,
-  } = useDeck(editing !== null || renaming || switcherEditing);
+  } = useDeck(renaming || switcherEditing);
   const citationNavigation = useCitationNavigation({
     registry,
     getWorkspace,
@@ -95,21 +86,8 @@ export function DeckPage() {
   function clearEditors() {
     setDeckDialog(null);
     setNewDeckTitle("");
-    setEditing(null);
     setRenaming(false);
     setRemoved(undefined);
-  }
-
-  async function saveColumn(column: DeckColumn) {
-    const saved = await save({
-      ...deck,
-      columns:
-        editing === "new"
-          ? [...deck.columns, column]
-          : deck.columns.map((current) => (current.id === column.id ? column : current)),
-    });
-    if (saved) setEditing(null);
-    return saved;
   }
 
   const storageErrorNotice = storageError ? (
@@ -155,7 +133,6 @@ export function DeckPage() {
     >
       {(renderResearchPanel, researchHistory) => (
         <AppShell
-          hasTemporaryDecks={workspace.decks.some((deck) => !deck.persisted)}
           researchChat={renderResearchPanel}
           researchHistory={researchHistory}
           sidebar={
@@ -188,17 +165,6 @@ export function DeckPage() {
                   return saved;
                 }}
               />
-              <Button
-                className="w-full"
-                aria-label="Add column"
-                title="Add column"
-                type="button"
-                disabled={!ready || saving}
-                onClick={() => setEditing("new")}
-              >
-                <Icon name="plus" />
-                <span>Add column</span>
-              </Button>
               <p className="text-xs text-muted-foreground">
                 {deck.persisted
                   ? "Saved to server · Shared across devices"
@@ -275,22 +241,6 @@ export function DeckPage() {
               Saving…
             </p>
           ) : null}
-          {legacyAvailable ? (
-            <p
-              data-testid="deck-save-status"
-              className="m-0 px-4 pb-2 text-xs leading-normal text-muted-foreground"
-            >
-              Legacy decks are available in this browser.
-              <Button
-                variant="outline"
-                type="button"
-                disabled={saving || !profiles.data}
-                onClick={() => void importLegacy()}
-              >
-                Import legacy decks
-              </Button>
-            </p>
-          ) : null}
           {profiles.isError ? (
             <p
               role="alert"
@@ -303,24 +253,6 @@ export function DeckPage() {
               </Button>
             </p>
           ) : null}
-          {oauthResult === "failed" ? (
-            <p
-              data-testid="deck-error"
-              className="m-0 px-4 py-2 text-sm leading-body text-destructive wrap-anywhere"
-              role="alert"
-            >
-              Could not complete Mastodon authorization. Try again from Connected accounts.
-            </p>
-          ) : null}
-          {oauthResult === "connected" ? (
-            <p
-              data-testid="deck-save-status"
-              className="m-0 px-4 pb-2 text-xs leading-normal text-muted-foreground"
-              role="status"
-            >
-              Mastodon account connected. You can now use it in a column.
-            </p>
-          ) : null}
           {profiles.data?.relayError ? (
             <p
               data-testid="deck-error"
@@ -330,7 +262,7 @@ export function DeckPage() {
               {profiles.data.relayError}
             </p>
           ) : null}
-          {!renaming && editing === null && !switcherEditing ? storageErrorNotice : null}
+          {!renaming && !switcherEditing ? storageErrorNotice : null}
           {renaming ? (
             <Dialog title="Rename deck" onClose={() => setRenaming(false)}>
               <form
@@ -361,25 +293,6 @@ export function DeckPage() {
               {storageErrorNotice}
             </Dialog>
           ) : null}
-          {editing !== null ? (
-            <Dialog
-              title={editing === "new" ? "Add column" : "Edit column"}
-              onClose={() => setEditing(null)}
-            >
-              <ColumnEditor
-                key={`${deck.id}-${editing === "new" ? "new" : editing.id}`}
-                connections={profiles.data?.connections ?? []}
-                column={
-                  editing === "new"
-                    ? undefined
-                    : deck.columns.find((column) => column.id === editing.id)
-                }
-                onSave={saveColumn}
-                onCancel={() => setEditing(null)}
-              />
-              {storageErrorNotice}
-            </Dialog>
-          ) : null}
           {removed ? (
             <div
               data-testid="deck-undo"
@@ -390,7 +303,6 @@ export function DeckPage() {
               <Button
                 variant="outline"
                 type="button"
-                disabled={editing === "new"}
                 onClick={async () => {
                   const columns = [...deck.columns];
                   columns.splice(removed.index, 0, removed.column);
@@ -402,7 +314,7 @@ export function DeckPage() {
             </div>
           ) : null}
           {!ready && !storageError ? <ResearchDeckSkeleton /> : null}
-          {ready && deck.columns.length === 0 && editing === null ? (
+          {ready && deck.columns.length === 0 ? (
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
@@ -412,15 +324,9 @@ export function DeckPage() {
                   <h2>Start a deck with a question</h2>
                 </EmptyTitle>
                 <EmptyDescription>
-                  Tell the assistant what you want to research to create relevant columns. You can
-                  also add search, user posts, and list columns yourself.
+                  Tell the assistant what you want to research to create relevant columns.
                 </EmptyDescription>
               </EmptyHeader>
-              <EmptyContent>
-                <Button type="button" onClick={() => setEditing("new")}>
-                  Add column manually
-                </Button>
-              </EmptyContent>
             </Empty>
           ) : null}
           {ready && deck.columns.length > 0 ? (
@@ -451,7 +357,6 @@ export function DeckPage() {
                   }
                   first={index === 0}
                   last={index === deck.columns.length - 1}
-                  onEdit={() => setEditing({ id: column.id })}
                   onMove={(direction) => save(moveColumn(deck, column.id, direction))}
                   onRemove={async () => {
                     const saved = await save({
@@ -459,7 +364,6 @@ export function DeckPage() {
                       columns: deck.columns.filter((current) => current.id !== column.id),
                     });
                     if (saved) setRemoved({ column, index });
-                    if (typeof editing === "object" && editing?.id === column.id) setEditing(null);
                   }}
                 />
               ))}

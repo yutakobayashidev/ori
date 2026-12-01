@@ -11,10 +11,8 @@ import {
 } from "#/components/ui/sidebar";
 import { TooltipProvider } from "#/components/ui/tooltip";
 import { WorkspaceNavigation } from "#/components/workspace-navigation";
-import { ResearchViewSwitcher } from "#/features/browse/research-view-switcher";
 
 type ShellProps = {
-  hasTemporaryDecks: boolean;
   sidebar: ReactNode;
   researchHistory: (onSelect: () => void) => ReactNode;
   researchChat: (closeMobileSidebar: () => void) => ReactNode;
@@ -34,13 +32,7 @@ export function AppShell(props: ShellProps) {
   );
 }
 
-function Workspace({
-  sidebar,
-  researchChat,
-  researchHistory,
-  children,
-  hasTemporaryDecks,
-}: ShellProps) {
+function Workspace({ sidebar, researchChat, researchHistory, children }: ShellProps) {
   const [panel, setPanel] = useState<"chat" | "decks">("chat");
   const { open, setOpen, setOpenMobile, isMobile, openMobile } = useSidebar();
   const showHistory = panel === "chat" && (isMobile ? openMobile : open);
@@ -62,7 +54,6 @@ function Workspace({
       <Sidebar collapsible="icon" className="overflow-hidden transition-none">
         <div className="flex h-full w-full min-w-0">
           <WorkspaceNavigation
-            hasTemporaryDecks={hasTemporaryDecks}
             footer={
               <SidebarMenuItem>
                 <SidebarMenuButton
@@ -121,9 +112,6 @@ function Workspace({
         <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
           <SidebarTrigger aria-label="Toggle sidebar" />
           <span className="text-sm font-medium">Research</span>
-          <div className="ml-auto">
-            <ResearchViewSwitcher />
-          </div>
         </header>
         <section
           className="overflow-hidden flex min-h-0 min-w-0 flex-1 flex-col"

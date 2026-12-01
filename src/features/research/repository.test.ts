@@ -97,6 +97,31 @@ describe("research history persistence", () => {
     expect(restored.load(run.id)).toEqual(run);
   });
 
+  it("drops retired Mastodon and Reddit columns and citations from old snapshots", () => {
+    const retired = {
+      id: "reddit",
+      title: "Reddit",
+      connectionId: "reddit-account",
+      source: { platform: "reddit", kind: "subreddit", target: "nixos" },
+    } as unknown as Deck["columns"][number];
+    const [citation] = run.citations;
+    assert(citation);
+    const store = createResearchStore(open());
+    store.save({
+      ...run,
+      deck: { ...deck, columns: [...deck.columns, retired] },
+      contextDeck: { ...deck, id: "original-deck", columns: [retired] },
+      citations: [
+        ...run.citations,
+        { column: retired, post: { ...citation.post, key: "reddit:1" } },
+      ],
+    });
+    expect(store.load(run.id)).toEqual({
+      ...run,
+      contextDeck: { ...deck, id: "original-deck", columns: [] },
+    });
+  });
+
   it("lists updated conversations first and replaces snapshots without duplicating history", () => {
     const now = vi.spyOn(Date, "now").mockReturnValue(1000);
     const store = createResearchStore(open());

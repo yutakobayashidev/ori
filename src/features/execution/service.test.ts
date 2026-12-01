@@ -106,7 +106,7 @@ it("hands off effective content and keeps accepted context stable across retries
   expect(await startActivityExecution(input)).toEqual(first);
   expect(posts).toHaveLength(1);
   expect(posts[0]?.prompt).toContain("Edited title");
-  expect(posts[0]?.config.mcpServers.workspace_task.tools).toContain("read_beeper_chat");
+  expect(posts[0]?.config.mcpServers.workspace_task.tools).toContain("get_activity_context");
   expect(posts[0]?.config.mcpServers.workspace_task.tools).not.toContain("update_activity");
   expect(posts[0]?.config.mcpServers.workspace_task.tools).toContain("update_activity_progress");
   expect(posts[0]?.config).not.toHaveProperty("dynamicTools");
@@ -133,13 +133,13 @@ it("revokes task MCP access after completion and rejects forged scopes", async (
   const proof = new URL(scopeUrl).searchParams.get("proof") || "";
   expect(await executionScopeIsValid(id, "0".repeat(64))).toBe(false);
   const tools = await createExecutionTools(id, proof);
-  expect(tools?.definitions.some((tool) => tool.name === "read_beeper_chat")).toBe(true);
+  expect(tools?.definitions.some((tool) => tool.name === "get_activity_context")).toBe(true);
   expect(await tools?.execute("update_activity_progress", { id: "other-task" })).toMatchObject({
     ok: false,
     error: { code: "activity-out-of-scope" },
   });
   accepted = { ...base, ...accepted, status: "review" };
-  expect(await tools?.execute("read_beeper_chat", {})).toMatchObject({ ok: false });
+  expect(await tools?.execute("get_activity_context", {})).toMatchObject({ ok: false });
   expect(await executionScopeIsValid(id, proof)).toBe(false);
 });
 it("streams public snapshots without exposing runtime paths or config", async () => {

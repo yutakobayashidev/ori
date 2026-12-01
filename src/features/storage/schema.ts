@@ -66,6 +66,8 @@ export const deckColumns = sqliteTable(
   ],
 );
 
+// Retired Mastodon OAuth tables (through oauthAttempts) and the legacy browser import marker.
+// Definitions stay so future migrations keep archived data; nothing reads or writes them at runtime.
 // Credential fields contain opaque authenticated-encryption envelopes, never plaintext.
 export const connectionCredentials = sqliteTable("connection_credentials", {
   connectionId: text("connection_id")
@@ -218,6 +220,8 @@ export const communicationLogs = sqliteTable(
   (table) => [index("communication_logs_time").on(table.occurredAt)],
 );
 
+// Retired MCP Events and Beeper tables. Their definitions stay so future migrations keep
+// archived data; nothing reads or writes them at runtime.
 export const mcpEventSubscriptions = sqliteTable("mcp_event_subscriptions", {
   id: text("id").primaryKey(),
   owner: text("owner").notNull(),
@@ -283,9 +287,7 @@ export const beeperConversations = sqliteTable("beeper_conversations", {
   targetId: text("target_id").notNull(),
   accountId: text("account_id").notNull(),
   chatId: text("chat_id").notNull(),
-  data: text("data", { mode: "json" })
-    .$type<import("../beeper/conversation-model").Conversation>()
-    .notNull(),
+  data: text("data", { mode: "json" }).notNull(),
   observedAt: integer("observed_at").notNull(),
 });
 
@@ -295,9 +297,7 @@ export const beeperMessages = sqliteTable("beeper_messages", {
   accountId: text("account_id").notNull(),
   chatId: text("chat_id").notNull(),
   messageId: text("message_id").notNull(),
-  data: text("data", { mode: "json" })
-    .$type<import("../beeper/conversation-model").ConversationMessage>()
-    .notNull(),
+  data: text("data", { mode: "json" }).notNull(),
   observedAt: integer("observed_at").notNull(),
 });
 

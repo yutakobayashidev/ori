@@ -1,5 +1,5 @@
 import { useHydrated, useRouteContext } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, House, MessagesSquare } from "lucide-react";
+import { ArrowRight, BookOpen, House, NotebookPen } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -111,14 +111,14 @@ export function OnboardingPage() {
               </div>
             </li>
             <li className="flex items-start gap-px-14">
-              <MessagesSquare
+              <NotebookPen
                 className="mt-px-2 size-[18px] shrink-0 text-muted-foreground"
                 aria-hidden="true"
               />
               <div>
                 <strong className="text-ui-14 font-medium">Room for the everyday</strong>
                 <p className="mt-[4px] text-ui-13 leading-cozy text-muted-foreground">
-                  Keep conversations and quick notes close at hand.
+                  Keep routines and quick notes close at hand.
                 </p>
               </div>
             </li>
@@ -130,15 +130,13 @@ export function OnboardingPage() {
               <div>
                 <strong className="text-ui-14 font-medium">Follow your curiosity</strong>
                 <p className="mt-[4px] text-ui-13 leading-cozy text-muted-foreground">
-                  Explore reading and research alongside your day.
+                  Explore research alongside your day.
                 </p>
               </div>
             </li>
           </ul>
           <p className="border-t border-border pt-px-20 text-ui-12 leading-cozy text-muted-foreground">
-            Tasks and reply drafts are saved. Routine and journal entries reset on reload; Reader
-            and Vitals contain sample data. Add connections from your profile menu whenever you’re
-            ready.
+            Tasks, routines and journal entries are saved. Vitals may show sample data.
           </p>
           <div className="mt-px-26 flex items-center justify-between gap-px-12">
             <Button variant="ghost" onClick={() => setStep(1)} disabled={disabled}>

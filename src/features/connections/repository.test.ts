@@ -10,22 +10,8 @@ let database: AppDatabase;
 beforeEach(() => {
   database = openDatabase(":memory:");
   vi.stubEnv("TWITTER_RELAY_BASE_URL", "https://relay.invalid/");
-  vi.stubEnv("RDT_GATEWAY_URL", "");
 });
 
-it("exposes the configured Reddit gateway as a virtual public source", async () => {
-  vi.stubEnv("RDT_GATEWAY_URL", "https://rdt.home.yutakobayashi.com");
-  const { connections: available } = await listConnections(database, async () => []);
-  expect(available).toContainEqual({
-    id: "reddit-public",
-    platform: "reddit",
-    origin: "https://rdt.home.yutakobayashi.com",
-    accountId: null,
-    displayName: "Reddit · rdt.home.yutakobayashi.com",
-    status: "connected",
-  });
-  expect(database.select().from(connections).all()).toEqual([]);
-});
 afterEach(() => {
   database.$client.close();
   vi.unstubAllEnvs();
@@ -38,7 +24,7 @@ it("starts with no connections or relay error when Twitter is not configured", a
   expect(fetchProfiles).not.toHaveBeenCalled();
 });
 
-it("disconnects saved Twitter accounts without losing their bindings when the relay is disabled", async () => {
+it("disconnects saved Twitter accounts and hides retired Mastodon rows when the relay is disabled", async () => {
   const original = await listConnections(database, async () => ["first"]);
   database
     .insert(connections)
@@ -55,10 +41,7 @@ it("disconnects saved Twitter accounts without losing their bindings when the re
   vi.stubEnv("TWITTER_RELAY_BASE_URL", "");
   const disabled = await listConnections(database);
   expect(disabled.relayError).toBeUndefined();
-  expect(disabled.connections).toEqual([
-    expect.objectContaining({ id: "mastodon-account", status: "connected" }),
-    { ...original.connections[0], status: "disconnected" },
-  ]);
+  expect(disabled.connections).toEqual([{ ...original.connections[0], status: "disconnected" }]);
   expect(
     database.select().from(connections).where(eq(connections.platform, "twitter")).get(),
   ).toMatchObject({ id: original.connections[0]?.id, relayProfile: "first" });
@@ -129,7 +112,7 @@ it("does not convert a relay outage into persisted account removal", async () =>
   expect(await listConnections(database, async () => ["first"])).toEqual(original);
 });
 
-it("returns public metadata for all platforms without joining or exposing credentials", async () => {
+it("returns relay account metadata only, without retired Mastodon rows or credentials", async () => {
   database
     .insert(connections)
     .values({
@@ -152,15 +135,9 @@ it("returns public metadata for all platforms without joining or exposing creden
     })
     .run();
   const { connections: discovered } = await listConnections(database, async () => ["first"]);
-  expect(discovered[0]).toEqual({
-    id: "mastodon-account",
-    platform: "mastodon",
-    origin: "https://mastodon.invalid",
-    accountId: "42",
-    displayName: "@owner",
-    status: "connected",
-  });
-  expect(Object.keys(discovered[1] ?? {}).sort()).toEqual([
+  expect(discovered).toHaveLength(1);
+  expect(discovered[0]?.platform).toBe("twitter");
+  expect(Object.keys(discovered[0] ?? {}).sort()).toEqual([
     "accountId",
     "displayName",
     "id",

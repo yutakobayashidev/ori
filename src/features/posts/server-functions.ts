@@ -1,12 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { ProfileUnavailableError } from "../profiles/errors";
-import {
-  listChoicesInputSchema,
-  listPageInputSchema,
-  searchPageInputSchema,
-  userPageInputSchema,
-} from "./inputs";
-import { loadListChoices, loadListPage, loadUserPage, searchPage } from "./post-service";
+import { ProfileUnavailableError } from "../connections/errors";
+import { listPageInputSchema, searchPageInputSchema, userPageInputSchema } from "./inputs";
+import { loadListPage, loadUserPage, searchPage } from "./post-service";
 import type { LoadFailure } from "./types";
 
 const configFailure = (diagnostic: unknown): LoadFailure => {
@@ -56,16 +51,6 @@ export const loadListPosts = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     try {
       return await loadListPage(await reader(data.connectionId), data);
-    } catch (error) {
-      return configFailure(error);
-    }
-  });
-
-export const loadLists = createServerFn({ method: "GET" })
-  .validator(listChoicesInputSchema)
-  .handler(async ({ data }) => {
-    try {
-      return await loadListChoices(await reader(data.connectionId));
     } catch (error) {
       return configFailure(error);
     }

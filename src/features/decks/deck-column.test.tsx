@@ -74,7 +74,6 @@ it("temporarily renders missing evidence without inserting it into feed pages or
       registry={new Map()}
       first
       last
-      onEdit={vi.fn<() => void>()}
       onMove={vi.fn<() => void>()}
       onRemove={vi.fn<() => void>()}
     />,
@@ -109,7 +108,6 @@ it("keeps the live post instead of a duplicate snapshot with a Twitter URL alias
       registry={new Map()}
       first
       last
-      onEdit={vi.fn<() => void>()}
       onMove={vi.fn<() => void>()}
       onRemove={vi.fn<() => void>()}
     />,

@@ -2,16 +2,14 @@ import { Link, useHydrated, useLocation, useRouteContext } from "@tanstack/react
 import {
   Activity,
   House,
-  Inbox,
   Layers3,
-  MessagesSquare,
   NotebookPen,
   Search,
   Columns3,
   History,
   Terminal,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Avatar, AvatarFallback } from "#/components/ui/avatar";
 import {
   Sidebar,
@@ -25,25 +23,17 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from "#/components/ui/sidebar";
-import { ConnectionManagerDialog } from "#/features/connections/connection-manager-dialog";
-import { useUrlState } from "#/features/navigation/use-url-state";
+import { AccountDialog } from "#/features/auth/account-dialog";
 
 type WorkspaceNavigationProps = {
   children?: ReactNode;
   footer?: ReactNode;
-  hasTemporaryDecks?: boolean;
 };
 
-export function WorkspaceNavigation({
-  children,
-  footer,
-  hasTemporaryDecks,
-}: WorkspaceNavigationProps) {
+export function WorkspaceNavigation({ children, footer }: WorkspaceNavigationProps) {
   const { auth } = useRouteContext({ from: "__root__" });
   const hydrated = useHydrated();
-  const [search, updateSearch] = useUrlState();
-  const managingAccounts = search.accounts;
-  const setManagingAccounts = (open: boolean) => updateSearch({ accounts: open || undefined });
+  const [accountOpen, setAccountOpen] = useState(false);
   const pathname = useLocation({ select: (location) => location.pathname });
   const navigation = [
     { title: "Home", to: "/", icon: House, active: pathname === "/" },
@@ -57,28 +47,16 @@ export function WorkspaceNavigation({
       active: pathname === "/vitals",
     },
     {
-      title: "Messages",
-      to: "/support",
-      icon: MessagesSquare,
-      active: pathname === "/support",
-    },
-    {
       title: "Journal",
       to: "/journal",
       icon: NotebookPen,
       active: pathname === "/journal",
     },
     {
-      title: "Reader",
-      to: "/inbox",
-      icon: Inbox,
-      active: pathname === "/inbox",
-    },
-    {
       title: "Research",
-      to: "/browse",
+      to: "/deck",
       icon: Search,
-      active: pathname === "/deck" || pathname === "/browse",
+      active: pathname === "/deck",
     },
   ] as const;
 
@@ -131,12 +109,10 @@ export function WorkspaceNavigation({
         <SidebarMenu className="mt-2">
           <SidebarMenuItem>
             <SidebarMenuButton
-              render={
-                <button type="button" aria-label="Manage connected accounts" disabled={!hydrated} />
-              }
-              tooltip={{ children: "Manage connected accounts", hidden: false }}
+              render={<button type="button" aria-label="Account" disabled={!hydrated} />}
+              tooltip={{ children: "Account", hidden: false }}
               className="size-10 justify-center p-0"
-              onClick={() => setManagingAccounts(true)}
+              onClick={() => setAccountOpen(true)}
             >
               <Avatar className="size-8">
                 <AvatarFallback>{auth.owner?.name.slice(0, 1).toUpperCase()}</AvatarFallback>
@@ -145,12 +121,7 @@ export function WorkspaceNavigation({
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
-      {managingAccounts && (
-        <ConnectionManagerDialog
-          onClose={() => setManagingAccounts(false)}
-          hasTemporaryDecks={hasTemporaryDecks}
-        />
-      )}
+      {accountOpen && <AccountDialog onClose={() => setAccountOpen(false)} />}
     </Sidebar>
   );
 }

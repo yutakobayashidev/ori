@@ -113,6 +113,33 @@ it("replaces title, ordered columns and bindings atomically, then rejects stale 
   expect(loadDeck(deck.id, second)).toEqual(saved);
 });
 
+it("keeps hidden retired columns when a deck is replaced", () => {
+  createDeck(deck, database);
+  database
+    .insert(deckColumns)
+    .values({
+      id: "mastodon",
+      deckId: deck.id,
+      position: 2,
+      connectionId: "twitter-one",
+      title: "Mastodon",
+      source: { platform: "mastodon", kind: "home" },
+    })
+    .run();
+  expect(loadDeck(deck.id, database)?.columns).toEqual(deck.columns);
+  replaceDeck({ deck: { ...deck, columns: [deck.columns[1]] }, expectedRevision: 1 }, database);
+  expect(
+    database
+      .select({ id: deckColumns.id, position: deckColumns.position })
+      .from(deckColumns)
+      .all()
+      .sort((left, right) => left.position - right.position),
+  ).toEqual([
+    { id: "second", position: 0 },
+    { id: "mastodon", position: 1 },
+  ]);
+});
+
 it("clears all columns and prevents stale deletion from another device", () => {
   createDeck(deck, database);
   const saved = replaceDeck({ deck: { ...deck, columns: [] }, expectedRevision: 1 }, database);

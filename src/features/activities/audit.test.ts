@@ -2,12 +2,7 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { openDatabase, type AppDatabase } from "../storage/database.server";
 import { getActivityAudit, withActivityAuditContext } from "./audit.server";
-import {
-  createUserActivity,
-  getActivityContext,
-  publishActivities,
-  updateActivityUser,
-} from "./repository.server";
+import { createUserActivity, getActivityContext, updateActivityUser } from "./repository.server";
 import {
   changeFocus,
   deleteWorkLog,
@@ -67,55 +62,6 @@ it("stores full content before and after with trusted caller attribution", () =>
     },
     { before: null, after: { proposal: { title: "task" }, number: 1 } },
   ]);
-});
-it("retains complete reply drafts in history", () => {
-  publishActivities(
-    {
-      requestId: "publish",
-      expectedRevision: 0,
-      activities: [
-        {
-          id: "reply",
-          kind: "reply",
-          title: "Reply",
-          nextAction: "Review",
-          sources: [
-            {
-              id: "source",
-              kind: "message",
-              provider: "beeper",
-              targetId: "personal",
-              accountId: "account",
-              chatId: "chat",
-              messageId: "message",
-              observedAt: "2026-10-01T00:00:00Z",
-              excerpt: "Original message",
-            },
-          ],
-          reply: {
-            sourceId: "source",
-            recipientName: "Recipient",
-            context: "Context",
-            draft: "Original draft",
-          },
-        },
-      ],
-    },
-    database,
-  );
-  updateActivityUser(
-    {
-      requestId: "draft",
-      expectedRevision: 1,
-      id: "reply",
-      overrides: { draft: "Complete private draft" },
-    },
-    database,
-  );
-  expect(getActivityAudit({}, database).entries[0]).toMatchObject({
-    before: { proposal: { reply: { draft: "Original draft" } } },
-    after: { userOverrides: { draft: "Complete private draft" } },
-  });
 });
 it("does not append history for receipt replay, stale requests, or unchanged content", () => {
   const receipt = create();

@@ -110,7 +110,7 @@ describe("access boundary", () => {
   );
 
   it("permits owner navigation back from an OAuth provider without Origin", () => {
-    const request = new Request(`${config.origin}/oauth/mastodon/callback?code=code`, {
+    const request = new Request(`${config.origin}/api/auth/callback?code=code`, {
       headers: {
         "Tailscale-User-Login": config.allowedLogin,
         "Sec-Fetch-Site": "cross-site",

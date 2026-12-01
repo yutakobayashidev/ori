@@ -10,20 +10,16 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as VitalsRouteImport } from './routes/vitals'
-import { Route as SupportRouteImport } from './routes/support'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as JournalRouteImport } from './routes/journal'
-import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as DeckRouteImport } from './routes/deck'
-import { Route as BrowseRouteImport } from './routes/browse'
 import { Route as BoardRouteImport } from './routes/board'
 import { Route as AgentsRouteImport } from './routes/agents'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as FocusActivityIdRouteImport } from './routes/focus.$activityId'
 import { Route as ApiAuthRouteImport } from './routes/api/auth'
-import { Route as OauthMastodonCallbackRouteImport } from './routes/oauth/mastodon/callback'
 import { Route as ApiResearchEventsRouteImport } from './routes/api/research/events'
 import { Route as ApiExecutionEventsRouteImport } from './routes/api/execution/events'
 import { Route as ApiExecutionArtifactsRouteImport } from './routes/api/execution/artifacts'
@@ -35,11 +31,6 @@ import { Route as ApiActivitiesEventsRouteImport } from './routes/api/activities
 const VitalsRoute = VitalsRouteImport.update({
   id: '/vitals',
   path: '/vitals',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SupportRoute = SupportRouteImport.update({
-  id: '/support',
-  path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -57,11 +48,6 @@ const JournalRoute = JournalRouteImport.update({
   path: '/journal',
   getParentRoute: () => rootRouteImport,
 } as any)
-const InboxRoute = InboxRouteImport.update({
-  id: '/inbox',
-  path: '/inbox',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const HistoryRoute = HistoryRouteImport.update({
   id: '/history',
   path: '/history',
@@ -70,11 +56,6 @@ const HistoryRoute = HistoryRouteImport.update({
 const DeckRoute = DeckRouteImport.update({
   id: '/deck',
   path: '/deck',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BrowseRoute = BrowseRouteImport.update({
-  id: '/browse',
-  path: '/browse',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BoardRoute = BoardRouteImport.update({
@@ -100,11 +81,6 @@ const FocusActivityIdRoute = FocusActivityIdRouteImport.update({
 const ApiAuthRoute = ApiAuthRouteImport.update({
   id: '/api/auth',
   path: '/api/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OauthMastodonCallbackRoute = OauthMastodonCallbackRouteImport.update({
-  id: '/oauth/mastodon/callback',
-  path: '/oauth/mastodon/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiResearchEventsRoute = ApiResearchEventsRouteImport.update({
@@ -147,14 +123,11 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
   '/board': typeof BoardRoute
-  '/browse': typeof BrowseRoute
   '/deck': typeof DeckRoute
   '/history': typeof HistoryRoute
-  '/inbox': typeof InboxRoute
   '/journal': typeof JournalRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
-  '/support': typeof SupportRoute
   '/vitals': typeof VitalsRoute
   '/api/auth': typeof ApiAuthRouteWithChildren
   '/focus/$activityId': typeof FocusActivityIdRoute
@@ -165,20 +138,16 @@ export interface FileRoutesByFullPath {
   '/api/execution/artifacts': typeof ApiExecutionArtifactsRoute
   '/api/execution/events': typeof ApiExecutionEventsRoute
   '/api/research/events': typeof ApiResearchEventsRoute
-  '/oauth/mastodon/callback': typeof OauthMastodonCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
   '/board': typeof BoardRoute
-  '/browse': typeof BrowseRoute
   '/deck': typeof DeckRoute
   '/history': typeof HistoryRoute
-  '/inbox': typeof InboxRoute
   '/journal': typeof JournalRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
-  '/support': typeof SupportRoute
   '/vitals': typeof VitalsRoute
   '/api/auth': typeof ApiAuthRouteWithChildren
   '/focus/$activityId': typeof FocusActivityIdRoute
@@ -189,21 +158,17 @@ export interface FileRoutesByTo {
   '/api/execution/artifacts': typeof ApiExecutionArtifactsRoute
   '/api/execution/events': typeof ApiExecutionEventsRoute
   '/api/research/events': typeof ApiResearchEventsRoute
-  '/oauth/mastodon/callback': typeof OauthMastodonCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
   '/board': typeof BoardRoute
-  '/browse': typeof BrowseRoute
   '/deck': typeof DeckRoute
   '/history': typeof HistoryRoute
-  '/inbox': typeof InboxRoute
   '/journal': typeof JournalRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
-  '/support': typeof SupportRoute
   '/vitals': typeof VitalsRoute
   '/api/auth': typeof ApiAuthRouteWithChildren
   '/focus/$activityId': typeof FocusActivityIdRoute
@@ -214,7 +179,6 @@ export interface FileRoutesById {
   '/api/execution/artifacts': typeof ApiExecutionArtifactsRoute
   '/api/execution/events': typeof ApiExecutionEventsRoute
   '/api/research/events': typeof ApiResearchEventsRoute
-  '/oauth/mastodon/callback': typeof OauthMastodonCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -222,14 +186,11 @@ export interface FileRouteTypes {
     | '/'
     | '/agents'
     | '/board'
-    | '/browse'
     | '/deck'
     | '/history'
-    | '/inbox'
     | '/journal'
     | '/login'
     | '/onboarding'
-    | '/support'
     | '/vitals'
     | '/api/auth'
     | '/focus/$activityId'
@@ -240,20 +201,16 @@ export interface FileRouteTypes {
     | '/api/execution/artifacts'
     | '/api/execution/events'
     | '/api/research/events'
-    | '/oauth/mastodon/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/agents'
     | '/board'
-    | '/browse'
     | '/deck'
     | '/history'
-    | '/inbox'
     | '/journal'
     | '/login'
     | '/onboarding'
-    | '/support'
     | '/vitals'
     | '/api/auth'
     | '/focus/$activityId'
@@ -264,20 +221,16 @@ export interface FileRouteTypes {
     | '/api/execution/artifacts'
     | '/api/execution/events'
     | '/api/research/events'
-    | '/oauth/mastodon/callback'
   id:
     | '__root__'
     | '/'
     | '/agents'
     | '/board'
-    | '/browse'
     | '/deck'
     | '/history'
-    | '/inbox'
     | '/journal'
     | '/login'
     | '/onboarding'
-    | '/support'
     | '/vitals'
     | '/api/auth'
     | '/focus/$activityId'
@@ -288,21 +241,17 @@ export interface FileRouteTypes {
     | '/api/execution/artifacts'
     | '/api/execution/events'
     | '/api/research/events'
-    | '/oauth/mastodon/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AgentsRoute: typeof AgentsRoute
   BoardRoute: typeof BoardRoute
-  BrowseRoute: typeof BrowseRoute
   DeckRoute: typeof DeckRoute
   HistoryRoute: typeof HistoryRoute
-  InboxRoute: typeof InboxRoute
   JournalRoute: typeof JournalRoute
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
-  SupportRoute: typeof SupportRoute
   VitalsRoute: typeof VitalsRoute
   ApiAuthRoute: typeof ApiAuthRouteWithChildren
   FocusActivityIdRoute: typeof FocusActivityIdRoute
@@ -311,7 +260,6 @@ export interface RootRouteChildren {
   ApiExecutionArtifactsRoute: typeof ApiExecutionArtifactsRoute
   ApiExecutionEventsRoute: typeof ApiExecutionEventsRoute
   ApiResearchEventsRoute: typeof ApiResearchEventsRoute
-  OauthMastodonCallbackRoute: typeof OauthMastodonCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -321,13 +269,6 @@ declare module '@tanstack/react-router' {
       path: '/vitals'
       fullPath: '/vitals'
       preLoaderRoute: typeof VitalsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/support': {
-      id: '/support'
-      path: '/support'
-      fullPath: '/support'
-      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -351,13 +292,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JournalRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/inbox': {
-      id: '/inbox'
-      path: '/inbox'
-      fullPath: '/inbox'
-      preLoaderRoute: typeof InboxRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/history': {
       id: '/history'
       path: '/history'
@@ -370,13 +304,6 @@ declare module '@tanstack/react-router' {
       path: '/deck'
       fullPath: '/deck'
       preLoaderRoute: typeof DeckRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/browse': {
-      id: '/browse'
-      path: '/browse'
-      fullPath: '/browse'
-      preLoaderRoute: typeof BrowseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/board': {
@@ -412,13 +339,6 @@ declare module '@tanstack/react-router' {
       path: '/api/auth'
       fullPath: '/api/auth'
       preLoaderRoute: typeof ApiAuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/oauth/mastodon/callback': {
-      id: '/oauth/mastodon/callback'
-      path: '/oauth/mastodon/callback'
-      fullPath: '/oauth/mastodon/callback'
-      preLoaderRoute: typeof OauthMastodonCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/research/events': {
@@ -490,14 +410,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgentsRoute: AgentsRoute,
   BoardRoute: BoardRoute,
-  BrowseRoute: BrowseRoute,
   DeckRoute: DeckRoute,
   HistoryRoute: HistoryRoute,
-  InboxRoute: InboxRoute,
   JournalRoute: JournalRoute,
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
-  SupportRoute: SupportRoute,
   VitalsRoute: VitalsRoute,
   ApiAuthRoute: ApiAuthRouteWithChildren,
   FocusActivityIdRoute: FocusActivityIdRoute,
@@ -506,7 +423,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExecutionArtifactsRoute: ApiExecutionArtifactsRoute,
   ApiExecutionEventsRoute: ApiExecutionEventsRoute,
   ApiResearchEventsRoute: ApiResearchEventsRoute,
-  OauthMastodonCallbackRoute: OauthMastodonCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

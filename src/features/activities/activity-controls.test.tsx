@@ -42,38 +42,15 @@ beforeEach(() => {
   store.revision = 7;
 });
 
-it("lets the owner reopen a reply completed by an external monitor", () => {
-  const proposal = {
-    ...activity.proposal,
-    kind: "reply" as const,
-    reply: { recipientName: "Alice", sourceId: "request", context: "Reply with available dates" },
-  };
-  render(
-    <ActivityControls
-      activity={{
-        ...activity,
-        proposal,
-        effective: { ...proposal, section: "optional" },
-        userState: "completed",
-      }}
-    />,
-  );
+it("lets the owner reopen a task completed by an external monitor", () => {
+  render(<ActivityControls activity={{ ...activity, userState: "completed" }} />);
   fireEvent.click(screen.getByRole("button", { name: "Bring back" }));
   expect(store.change).toHaveBeenCalledWith(activity.id, { state: "available" });
   expect(screen.queryByRole("button", { name: "Mark complete" })).not.toBeInTheDocument();
 });
 
-it("lets the owner mark a reply handled outside the app complete", () => {
-  const proposal = {
-    ...activity.proposal,
-    kind: "reply" as const,
-    reply: { recipientName: "Alice", sourceId: "request", context: "Reply with available dates" },
-  };
-  render(
-    <ActivityControls
-      activity={{ ...activity, proposal, effective: { ...proposal, section: "optional" } }}
-    />,
-  );
+it("lets the owner mark a task handled outside the app complete", () => {
+  render(<ActivityControls activity={activity} />);
   fireEvent.click(screen.getByRole("button", { name: "Mark complete" }));
   expect(store.change).toHaveBeenCalledWith(activity.id, { state: "completed" });
 });

@@ -1,8 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useUrlState } from "../navigation/use-url-state";
-import { LEGACY_STORAGE_KEY, legacyWorkspaceSchema } from "./legacy-import";
 import {
   type Deck,
   type DeckView,
@@ -16,26 +15,9 @@ import type { SavedDeck } from "./persistence-model";
 import {
   createSavedDeck,
   deleteSavedDeck,
-  importBrowserDecks,
   loadSavedDecks,
   replaceSavedDeck,
 } from "./server-functions";
-
-const subscribeToLegacy = (notify: () => void) => {
-  window.addEventListener("storage", notify);
-  return () => window.removeEventListener("storage", notify);
-};
-function getLegacyStatus(): "none" | "available" | "invalid" {
-  try {
-    const raw = localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (!raw) return "none";
-    legacyWorkspaceSchema.parse(JSON.parse(raw));
-    return "available";
-  } catch {
-    return "invalid";
-  }
-}
-const getServerLegacyStatus = () => "none" as const;
 
 function asView(deck: SavedDeck): DeckView {
   return {
@@ -66,7 +48,6 @@ export function useDeck(editing = false) {
     create: useServerFn(createSavedDeck),
     replace: useServerFn(replaceSavedDeck),
     remove: useServerFn(deleteSavedDeck),
-    import: useServerFn(importBrowserDecks),
   };
   const servicesRef = useRef(services);
   useEffect(() => {
@@ -87,13 +68,6 @@ export function useDeck(editing = false) {
   const busy = useRef(false);
   const generation = useRef(0);
   const refreshSequence = useRef(0);
-  const legacyStatus = useSyncExternalStore(
-    subscribeToLegacy,
-    getLegacyStatus,
-    getServerLegacyStatus,
-  );
-  const [legacyImported, setLegacyImported] = useState(false);
-  const legacyAvailable = !legacyImported && legacyStatus === "available";
 
   const apply = useCallback(
     (next: Workspace) => {
@@ -308,27 +282,6 @@ export function useDeck(editing = false) {
       if (!result.ok) throw new Error(result.error.message);
     }, accept);
   }
-  async function importLegacy() {
-    return mutate(
-      async () => {
-        const data = legacyWorkspaceSchema.parse(
-          JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) ?? "null"),
-        );
-        const result = await servicesRef.current.import({ data });
-        if (!result.ok) throw new Error(result.error.message);
-        return result.data;
-      },
-      (result) => {
-        reconcile(result);
-        setLegacyImported(true);
-        try {
-          localStorage.removeItem(LEGACY_STORAGE_KEY);
-        } catch {
-          /* Server marker prevents duplicate imports on retry. */
-        }
-      },
-    );
-  }
   return {
     deck: workspace.decks.find((deck) => deck.id === workspace.activeDeckId) ?? {
       ...EMPTY_DECK,
@@ -337,12 +290,7 @@ export function useDeck(editing = false) {
     workspace,
     ready,
     saving,
-    storageError:
-      storageError ??
-      (legacyStatus === "invalid"
-        ? "Unable to load legacy decks. Your browser data has not been changed."
-        : undefined),
-    legacyAvailable,
+    storageError,
     save,
     create,
     createTemporary,
@@ -350,7 +298,6 @@ export function useDeck(editing = false) {
     select,
     remove,
     refresh,
-    importLegacy,
     getWorkspace: () => current.current,
   };
 }

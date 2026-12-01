@@ -241,7 +241,7 @@ before installing a timer. Add the request inbox when introducing on-demand
 generation or CRM editing. This order gives the agent somewhere to write before
 building automation around it.
 
-The [Beeper Copilot captures](references/beeper-copilot/README.md) provide the UI
+The Beeper Copilot captures (since removed with the reply features) provided the UI
 reference for those published results: conversation list, conversation body,
 person context, evidence chips, reply candidates and explicit review.
 

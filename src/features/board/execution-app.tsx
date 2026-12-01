@@ -8,7 +8,7 @@ import { executionAppToolInput } from "#/features/execution/app-model";
 import { workspaceAppResource } from "#/features/mcp/app-resource";
 
 const labels: Record<string, string> = {
-  get_activity_context: "Task and reply draft",
+  get_activity_context: "Task",
   update_activity_progress: "Task progress updated",
 };
 
@@ -154,7 +154,7 @@ function ExecutionApp({ runId, toolCallId }: { runId: string; toolCallId: string
       )}
       <iframe
         ref={frame}
-        title="Task and reply draft workspace"
+        title="Task workspace"
         sandbox="allow-scripts allow-forms"
         referrerPolicy="no-referrer"
         className="h-[var(--app-height)] w-full border-0"

@@ -183,7 +183,7 @@ it("refreshes connection availability and rejects mismatched or disconnected sou
       source: input.columns[0]?.source,
     }),
   ).toMatchObject({ ok: false, error: { code: "account-unavailable" } });
-  mocks.connections.mockResolvedValue({ connections: [{ ...account, platform: "mastodon" }] });
+  mocks.connections.mockResolvedValue({ connections: [] });
   expect(
     await tools.execute("fetch_posts", {
       connectionId: "account",
