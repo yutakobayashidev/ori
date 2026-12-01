@@ -21,9 +21,6 @@ const env = {
     new URL("../e2e/fixtures/oidc-client-secret", import.meta.url),
   ),
   TWITTER_RELAY_BASE_URL: "",
-  RDT_GATEWAY_URL: "",
-  TWITTER_LITE_MASTODON_ORIGINS: "",
-  TWITTER_LITE_CREDENTIAL_KEY_FILE: "",
 };
 const cwd = fileURLToPath(new URL("..", import.meta.url));
 function compose(...args) {

@@ -1,21 +1,11 @@
 import { z } from "zod";
-import { columnSchema } from "#/features/decks/model";
 
 const text = z.string().max(500).optional().catch(undefined);
 const flag = z.literal(true).optional().catch(undefined);
 const workspaceSearch = z.object({
   q: text,
-  browseQuery: z.string().max(512).optional().catch(undefined),
-  product: z.enum(["Latest", "Top"]).optional().catch(undefined),
-  following: z.boolean().optional().catch(undefined),
-  browseSource: columnSchema.shape.source.optional().catch(undefined),
-  browseConnection: text,
-  article: text,
   activity: text,
   agent: z.string().max(2048).optional().catch(undefined),
-  conversation: text,
-  view: z.enum(["now", "later", "waiting", "done", "all"]).optional().catch(undefined),
-  accounts: flag,
   review: flag,
   entry: text,
   deck: text,

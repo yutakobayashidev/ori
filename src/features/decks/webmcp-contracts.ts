@@ -1,7 +1,5 @@
 import { z } from "zod";
 import type { Connection } from "#/features/connections/model";
-import { mastodonSourceSchema } from "#/features/platforms/mastodon-source";
-import { redditSourceSchema } from "#/features/platforms/reddit-source";
 import { InputError } from "#/features/posts/inputs";
 import { columnSchema, deckSchema, newId } from "./model";
 
@@ -9,34 +7,30 @@ const toolColumn = columnSchema.omit({ id: true, source: true }).extend({
   id: columnSchema.shape.id
     .optional()
     .describe("Keep an existing column ID when editing; omit for a new column."),
-  source: z.union([
-    mastodonSourceSchema,
-    redditSourceSchema,
-    z.discriminatedUnion("kind", [
-      z
-        .object({
-          platform: z.literal("twitter").default("twitter"),
-          kind: z.literal("search"),
-          query: z.string().trim().min(1).max(512),
-          product: z.enum(["Latest", "Top"]).default("Latest"),
-          following: z.boolean().default(false),
-        })
-        .strict(),
-      z
-        .object({
-          platform: z.literal("twitter").default("twitter"),
-          kind: z.literal("user"),
-          target: z.string().min(1).max(256),
-        })
-        .strict(),
-      z
-        .object({
-          platform: z.literal("twitter").default("twitter"),
-          kind: z.literal("list"),
-          target: z.string().min(1).max(256),
-        })
-        .strict(),
-    ]),
+  source: z.discriminatedUnion("kind", [
+    z
+      .object({
+        platform: z.literal("twitter").default("twitter"),
+        kind: z.literal("search"),
+        query: z.string().trim().min(1).max(512),
+        product: z.enum(["Latest", "Top"]).default("Latest"),
+        following: z.boolean().default(false),
+      })
+      .strict(),
+    z
+      .object({
+        platform: z.literal("twitter").default("twitter"),
+        kind: z.literal("user"),
+        target: z.string().min(1).max(256),
+      })
+      .strict(),
+    z
+      .object({
+        platform: z.literal("twitter").default("twitter"),
+        kind: z.literal("list"),
+        target: z.string().min(1).max(256),
+      })
+      .strict(),
   ]),
 });
 export const emptyToolInput = z.object({}).strict();

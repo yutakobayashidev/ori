@@ -9,19 +9,19 @@ const run = {
   createdAt: 1,
   updatedAt: 2,
   messages: [
-    { id: "user", role: "user", text: "Prepare a reply draft." },
-    { id: "assistant", role: "assistant", text: "The draft is ready to edit below." },
+    { id: "user", role: "user", text: "Review the materials." },
+    { id: "assistant", role: "assistant", text: "The task card is ready below." },
   ],
   toolCalls: [
     {
-      id: "draft-card",
+      id: "task-card",
       name: "update_activity_progress",
       arguments: {
         id: "review-times",
-        requestId: "draft-write",
+        requestId: "progress-write",
         expectedRevision: 1,
-        draft: "Could we meet on Tuesday or Thursday?",
-        reason: "Prepared a reply from the conversation.",
+        remainingMinutes: 15,
+        reason: "Reviewed the request in the conversation.",
         evidence: [
           {
             kind: "beeper_message",

@@ -1,7 +1,7 @@
 import sanitizeHtml from "sanitize-html";
 
-/** Beeper's text is rich text. Return display text, never markup for HTML rendering. */
-export function beeperMessageText(text: string): string {
+/** Message source excerpts may be rich text. Return display text, never markup for HTML rendering. */
+export function messageSourceText(text: string): string {
   // Leave ordinary messages (including angle brackets in code) byte-for-byte intact.
   const prose = text.replace(/```[\s\S]*?```|`[^`\n]*`/g, "");
   if (

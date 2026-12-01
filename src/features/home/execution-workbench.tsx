@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
 import { CompletedActivities } from "#/features/activities/completed-activities";
 import { isCompletedToday, useLocalDay } from "#/features/activities/completion";
 import { ActivityCard } from "#/features/activities/activity-card";
@@ -44,17 +43,6 @@ export function ExecutionWorkbench({ selectedId, onSelect, routines }: Execution
                   activity={activity}
                   expanded={selectedId === activity.id}
                   onToggle={() => onSelect(selectedId === activity.id ? "" : activity.id)}
-                  replyLink={
-                    activity.effective.kind === "reply" ? (
-                      <Link
-                        to="/support"
-                        search={{ activity: activity.id, view: "all" }}
-                        className="mt-4 inline-block text-sm underline underline-offset-4"
-                      >
-                        Review reply to {activity.effective.reply.recipientName}
-                      </Link>
-                    ) : undefined
-                  }
                 />
               ))}
             {section.id === "routine" && routines}

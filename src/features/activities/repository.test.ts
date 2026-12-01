@@ -25,9 +25,9 @@ const task: ActivityProposal = {
   nextAction: "Buy one refill",
   sources: [],
 };
-const reply: ActivityProposal = {
+const review: ActivityProposal = {
   id: "review",
-  kind: "reply",
+  kind: "task",
   title: "Review materials and suggest meeting times",
   nextAction: "Read the materials",
   sources: [
@@ -43,15 +43,9 @@ const reply: ActivityProposal = {
       excerpt: "Please suggest meeting times",
     },
   ],
-  reply: {
-    recipientName: "Aoki",
-    sourceId: "request",
-    context: "Review meeting",
-    draft: "Monday works.",
-  },
 };
 function publish(
-  proposals: ActivityProposal[] = [task, reply],
+  proposals: ActivityProposal[] = [task, review],
   expectedRevision = 0,
   requestId = "publish-one",
 ) {
@@ -67,7 +61,7 @@ afterEach(() => {
   second.$client.close();
   rmSync(directory, { recursive: true });
 });
-it("persists a shared inbox of chores and concrete replies across reopening", () => {
+it("persists a shared inbox of chores and message-sourced tasks across reopening", () => {
   publish();
   second.$client.close();
   second = openDatabase(join(directory, "app.db"));
@@ -76,7 +70,7 @@ it("persists a shared inbox of chores and concrete replies across reopening", ()
     revision: 1,
     activities: [
       { id: "detergent", userState: "available", effective: { kind: "task", section: "optional" } },
-      { id: "review", effective: { kind: "reply", reply: reply.reply } },
+      { id: "review", effective: { kind: "task", sources: review.sources } },
     ],
     nextCursor: null,
   });
@@ -155,33 +149,29 @@ it("preserves user edits and state while replacing the proposal", () => {
       expectedRevision: 1,
       id: "review",
       state: "deferred",
-      overrides: { title: "Check scope first", draft: "", section: "focus" },
+      overrides: { title: "Check scope first", section: "focus" },
     },
     second,
   );
-  publish(
-    [{ ...reply, title: "New suggestion", reply: { ...reply.reply, draft: "Tuesday works." } }],
-    2,
-    "publish-two",
-  );
+  publish([{ ...review, title: "New suggestion" }], 2, "publish-two");
   expect(getActivityContext({ activityIds: ["review"] }, database).activities[0]).toMatchObject({
-    proposal: { title: "New suggestion", reply: { draft: "Tuesday works." } },
+    proposal: { title: "New suggestion" },
     userState: "deferred",
-    effective: { title: "Check scope first", section: "focus", reply: { draft: "" } },
+    effective: { title: "Check scope first", section: "focus" },
   });
   updateActivityUser(
     {
       requestId: "reset",
       expectedRevision: 3,
       id: "review",
-      resetOverrides: ["draft", "title", "section"],
+      resetOverrides: ["title", "section"],
     },
     database,
   );
   expect(getActivityContext({ activityIds: ["review"] }, database).activities[0]).toMatchObject({
     userState: "deferred",
     userOverrides: {},
-    effective: { title: "New suggestion", section: "optional", reply: { draft: "Tuesday works." } },
+    effective: { title: "New suggestion", section: "optional" },
   });
 });
 it.each(["completed", "deferred", "dismissed"] as const)(
@@ -205,30 +195,10 @@ it("checks user changes against global revision and replays user receipts", () =
     updateActivityUser({ ...input, requestId: "stale", state: "deferred" }, database),
   ).toThrow(expect.objectContaining({ code: "revision-conflict" }));
 });
-it("rolls back the entire batch when a later activity changes its reply destination", () => {
-  publish([reply]);
-  const changed = {
-    ...reply,
-    sources: reply.sources.map((source) => ({ ...source, chatId: "other-chat" })),
-  };
-  expect(() => publish([task, changed], 1, "invalid-batch")).toThrow(
-    expect.objectContaining({ code: "immutable-field" }),
-  );
-  expect(getActivityContext({}, database)).toMatchObject({
-    revision: 1,
-    activities: [{ id: reply.id }],
-  });
-});
-it("rejects changing the kind of an existing activity", () => {
-  publish([task]);
-  expect(() => publish([{ ...reply, id: task.id }], 1, "changed-kind")).toThrow(
-    expect.objectContaining({ code: "immutable-field" }),
-  );
-});
 it.each(["user", "agent"] as const)(
-  "allows %s completion of an externally handled reply independently",
+  "allows %s completion of an externally handled message task independently",
   (origin) => {
-    publish([reply, { ...reply, id: "send-final-materials" }]);
+    publish([review, { ...review, id: "send-final-materials" }]);
     updateActivityUser(
       { requestId: "defer", expectedRevision: 1, id: "review", state: "deferred" },
       database,
@@ -250,7 +220,7 @@ it.each(["user", "agent"] as const)(
   },
 );
 it("returns missing IDs and pages in ID order with a revision-bound cursor", () => {
-  publish([reply, task]);
+  publish([review, task]);
   const first = getActivityContext(
     { activityIds: ["review", "missing", "detergent"], limit: 1 },
     database,
@@ -278,9 +248,8 @@ it("returns missing IDs and pages in ID order with a revision-bound cursor", () 
 it.each([
   { ...task, unknown: true },
   { ...task, userState: "completed" },
-  { ...task, reply: reply.reply },
-  { ...reply, reply: { ...reply.reply, sourceId: "missing" } },
-  { ...reply, sources: [...reply.sources, ...reply.sources] },
+  { ...task, kind: "reply" },
+  { ...review, sources: [...review.sources, ...review.sources] },
   {
     ...task,
     sources: [
@@ -318,7 +287,7 @@ it("bounds UTF-8 publication size", () => {
   ).toThrow(expect.objectContaining({ code: "payload-too-large" }));
 });
 it("rejects stale publication without partial writes", () => {
-  publish([reply]);
+  publish([review]);
   expect(() => publish([task], 0, "stale")).toThrow(
     expect.objectContaining({ code: "revision-conflict" }),
   );
@@ -424,23 +393,8 @@ it.each(["2026-02-30", "2026-10-19T00:00:00Z"])("rejects invalid Home date %s", 
   ).toThrow(expect.objectContaining({ code: "invalid-input" }));
   expect(getActivityContext({}, database).revision).toBe(0);
 });
-it("does not move the original message anchor when a newer message arrives", () => {
-  publish([reply]);
-  expect(() =>
-    publish(
-      [
-        {
-          ...reply,
-          sources: reply.sources.map((source) => ({ ...source, messageId: "new-message" })),
-        },
-      ],
-      1,
-      "move-anchor",
-    ),
-  ).toThrow(expect.objectContaining({ code: "immutable-field" }));
-});
 it("removes omitted optional proposal fields without deleting untouched activities", () => {
-  publish([{ ...task, detail: "Old context", recommendation: { section: "focus" } }, reply]);
+  publish([{ ...task, detail: "Old context", recommendation: { section: "focus" } }, review]);
   publish([task], 1, "replace");
   const context = getActivityContext({}, database);
   expect(context.activities).toHaveLength(2);
@@ -503,29 +457,7 @@ it("persists reported incoming evidence and replays once across connections", ()
     ],
   });
 });
-it("partially updates the proposed draft while preserving owner text and state", () => {
-  publish();
-  updateActivityUser(
-    {
-      requestId: "owner",
-      expectedRevision: 1,
-      id: "review",
-      state: "waiting",
-      overrides: { draft: "My wording", title: "My title" },
-    },
-    database,
-  );
-  updateActivityProgress(
-    { ...progress, state: undefined, expectedRevision: 2, draft: "Suggested wording" },
-    database,
-  );
-  expect(getActivityContext({ activityIds: ["review"] }, database).activities[0]).toMatchObject({
-    userState: "waiting",
-    proposal: { reply: { draft: "Suggested wording" } },
-    effective: { title: "My title", reply: { draft: "My wording" } },
-  });
-});
-it("accepts reported external context for replies and can reopen with the latest revision", () => {
+it("accepts reported external context and can reopen with the latest revision", () => {
   publish();
   updateActivityProgress(
     {
@@ -555,7 +487,7 @@ it("accepts reported external context for replies and can reopen with the latest
     "inProgress",
   );
 });
-it("rejects stale decisions, changed reruns, task drafts and empty changes atomically", () => {
+it("rejects stale decisions, changed reruns, drafts and empty changes atomically", () => {
   publish();
   expect(() => updateActivityProgress({ ...progress, expectedRevision: 0 }, database)).toThrow(
     expect.objectContaining({ code: "revision-conflict" }),
@@ -578,7 +510,7 @@ it("rejects stale decisions, changed reruns, task drafts and empty changes atomi
 it("preserves the assessment on republication and clears it when the owner changes state", () => {
   publish();
   updateActivityProgress(progress, database);
-  publish([reply], 2, "refresh");
+  publish([review], 2, "refresh");
   expect(
     getActivityContext({ activityIds: ["review"] }, database).activities[0]?.assessment?.reason,
   ).toBe(progress.reason);
@@ -593,12 +525,12 @@ it("preserves the assessment on republication and clears it when the owner chang
 it("filters source conversations and states before pagination without reporting filtered IDs missing", () => {
   publish([
     task,
-    reply,
-    { ...reply, id: "reply-two" },
+    review,
+    { ...review, id: "reply-two" },
     {
-      ...reply,
+      ...review,
       id: "other-account",
-      sources: reply.sources.map((s) => (s.kind === "message" ? { ...s, accountId: "other" } : s)),
+      sources: review.sources.map((s) => (s.kind === "message" ? { ...s, accountId: "other" } : s)),
     },
   ]);
   const conversation = { targetId: "personal", accountId: "work", chatId: "aoki" };
@@ -626,8 +558,8 @@ it("filters source conversations and states before pagination without reporting 
   );
 });
 
-it("reads existing Beeper source excerpts as text without changing persisted evidence", () => {
-  const richReply = structuredClone(reply);
+it("reads existing message source excerpts as text without changing persisted evidence", () => {
+  const richReply = structuredClone(review);
   const source = richReply.sources[0];
   if (source?.kind !== "message") throw new Error("Expected message source");
   source.excerpt = "<p>Hello <strong>Sam</strong><br>Tomorrow?</p>";
@@ -642,7 +574,7 @@ it("reads existing Beeper source excerpts as text without changing persisted evi
   expect(JSON.parse(stored.proposal)).toEqual(richReply);
 });
 
-it("shares stable numbers across tasks, replies, agent updates, and user creations", () => {
+it("shares stable numbers across tasks, agent updates, and user creations", () => {
   publish();
   publish([{ ...task, title: "Updated task" }], 1, "refresh");
   createUserActivity(
@@ -686,11 +618,15 @@ it("resolves numbers to IDs and reports missing numbers independently of state f
 it("does not consume numbers for retries or rolled-back publications", () => {
   const first = publish();
   expect(publish()).toEqual(first);
+  // A retired reply activity keeps its stored kind, so republishing it as a task must fail.
+  database.$client
+    .prepare("UPDATE activities SET proposal = json_set(proposal, '$.kind', 'reply') WHERE id = ?")
+    .run(review.id);
   expect(() =>
     publish(
       [
         { ...task, id: "new-before-failure" },
-        { ...task, id: reply.id },
+        { ...task, id: review.id },
       ],
       1,
       "failed-publication",

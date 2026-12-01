@@ -55,19 +55,18 @@ test("signs in and revokes the session on sign out", async ({
   a11y,
   authPage,
   workspacePage,
-  connectedAccounts,
 }) => {
   await context.clearCookies();
   await authPage.goTo();
   expect((await a11y().analyze()).violations).toEqual([]);
   await authPage.signIn();
   await expect(page).toHaveURL("/");
-  await expect(workspacePage.manageAccounts).toBeVisible();
+  await expect(workspacePage.navigationLink("Home")).toBeVisible();
   const token = (await context.cookies()).find((cookie) => cookie.name === "workspace_session");
   expect(token?.httpOnly).toBe(true);
   expect(token?.sameSite).toBe("Lax");
-  await connectedAccounts.open();
-  await connectedAccounts.signOut.click();
+  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
   const replay = await context.request.get("/api/auth", {
     headers: { Cookie: `workspace_session=${token?.value}` },

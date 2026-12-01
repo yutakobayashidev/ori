@@ -2,13 +2,9 @@ import { expect, it } from "vitest";
 import { safeReturnTo } from "./return-to";
 
 it("keeps the selected view through login", () => {
-  expect(safeReturnTo("/inbox?q=agents&article=browser#read")).toBe(
-    "/inbox?q=agents&article=browser#read",
-  );
+  expect(safeReturnTo("/journal?q=agents#read")).toBe("/journal?q=agents#read");
   expect(safeReturnTo("/board?activity=reply-one")).toBe("/board?activity=reply-one");
-  expect(safeReturnTo("/browse?browseConnection=primary&browseSource=%7B%7D")).toBe(
-    "/browse?browseConnection=primary&browseSource=%7B%7D",
-  );
+  expect(safeReturnTo("/deck?deck=primary&citation=post")).toBe("/deck?deck=primary&citation=post");
 });
 it.each([
   "https://outside.invalid",
@@ -16,7 +12,8 @@ it.each([
   "/\\outside.invalid",
   "/api/auth",
   "/login",
-  "/inbox\n",
+  "/journal\n",
+  "/inbox",
   undefined,
 ])("rejects an unsafe destination: %s", (value) => {
   expect(safeReturnTo(value)).toBe("/");

@@ -17,24 +17,10 @@ import {
   loadActivityAudit,
   markActivityRead,
 } from "./server-functions";
-import {
-  loadReplyConversation,
-  sendReply,
-  loadMessageSend,
-  loadBeeperAsset,
-} from "../beeper/server-functions";
-import type { ActivityMessagingTransport } from "./messaging-client";
 import type { ActivityHistoryTransport } from "./history-client";
 
 const history: ActivityHistoryTransport = {
   changes: (data) => loadActivityAudit({ data }),
-};
-
-const messaging: ActivityMessagingTransport = {
-  readConversation: (data) => loadReplyConversation({ data }),
-  sendReply: (data) => sendReply({ data }),
-  getSend: (data) => loadMessageSend({ data }),
-  getAsset: (data) => loadBeeperAsset({ data }),
 };
 
 type NewTask = Omit<
@@ -139,7 +125,6 @@ export function ActivityStateProvider({
     <ActivityStoreProvider
       value={{
         history,
-        messaging,
         revision: snapshot?.revision ?? 0,
         currentRevision: () => revision.current,
         retryPending,

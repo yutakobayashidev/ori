@@ -2,7 +2,6 @@ import { act, renderHook as renderTestingHook, waitFor } from "@testing-library/
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { LEGACY_STORAGE_KEY } from "./legacy-import";
 import type { SavedDeck } from "./persistence-model";
 import { useDeck } from "./use-deck";
 
@@ -52,7 +51,6 @@ const server = vi.hoisted(() => ({
   create: vi.fn<typeof import("./server-functions").createSavedDeck>(),
   replace: vi.fn<typeof import("./server-functions").replaceSavedDeck>(),
   remove: vi.fn<typeof import("./server-functions").deleteSavedDeck>(),
-  import: vi.fn<typeof import("./server-functions").importBrowserDecks>(),
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("./server-functions", () => ({
@@ -60,7 +58,6 @@ vi.mock("./server-functions", () => ({
   createSavedDeck: server.create,
   replaceSavedDeck: server.replace,
   deleteSavedDeck: server.remove,
-  importBrowserDecks: server.import,
 }));
 const saved: SavedDeck = {
   id: "saved",
@@ -97,7 +94,6 @@ it("creates and edits temporary views without writing shared decks", async () =>
   });
   expect(server.create).not.toHaveBeenCalled();
   expect(server.replace).not.toHaveBeenCalled();
-  expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBeNull();
   await act(async () => {
     await result.current.persist(id);
   });
@@ -205,34 +201,6 @@ it("restores the active deck from the URL and copies saved content into a separa
   });
   expect(result.current.workspace.decks.find((deck) => deck.id === "second")?.title).toBe("Second");
   expect(server.replace).not.toHaveBeenCalled();
-});
-
-it("does not import old browser data without an explicit action", async () => {
-  const legacy = {
-    version: 2,
-    activeDeckId: "old",
-    decks: [{ id: "old", title: "Old deck", columns: [] }],
-  };
-  localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(legacy));
-  server.import.mockResolvedValue({ ok: true, data: [saved] });
-  const { result } = renderHook(() => useDeck());
-  await waitFor(() => expect(result.current.ready).toBe(true));
-  expect(result.current.legacyAvailable).toBe(true);
-  expect(server.import).not.toHaveBeenCalled();
-  expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBe(JSON.stringify(legacy));
-  await act(async () => {
-    await result.current.importLegacy();
-  });
-  expect(server.import).toHaveBeenCalledWith({ data: legacy });
-  expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBeNull();
-});
-
-it("leaves unreadable legacy data untouched", async () => {
-  localStorage.setItem(LEGACY_STORAGE_KEY, "{broken");
-  const { result } = renderHook(() => useDeck());
-  await waitFor(() => expect(result.current.ready).toBe(true));
-  expect(result.current.storageError).toContain("Unable to load");
-  expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBe("{broken");
 });
 
 it("recognizes a committed save after a lost response without duplicating its temporary view", async () => {

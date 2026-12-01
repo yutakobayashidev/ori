@@ -7,7 +7,6 @@ import { Input } from "#/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "#/components/ui/sheet";
 import { ActivityFeedback, ActivitySources } from "#/features/activities/activity-controls";
 import { ActivityMarkdown } from "#/features/activities/activity-markdown";
-import { ReplyActivityDetail } from "#/features/activities/reply-activity-detail";
 import { useActivityStore } from "#/features/activities/activity-store";
 import { FocusClock, useFocusClock } from "./focus-clock";
 import { FocusFeedback } from "./focus-controls";
@@ -26,7 +25,7 @@ export function FocusPage({
   const focus = useFocus();
   const now = useFocusClock(focus?.snapshot?.serverNow);
   const [budget, setBudget] = useState<number>();
-  const [details, setDetails] = useState<"reply" | "sources" | null>(null);
+  const [details, setDetails] = useState<"sources" | null>(null);
   const activity = activities.find((item) => item.id === activityId);
   const current = focus?.snapshot?.session;
   const session = current?.activityId === activityId ? current : null;
@@ -231,11 +230,6 @@ export function FocusPage({
               <FocusFeedback />
             </div>
             <div className="mt-7 flex flex-wrap justify-center gap-2">
-              {activity.effective.kind === "reply" && (
-                <Button variant="outline" onClick={() => setDetails("reply")}>
-                  Reply draft
-                </Button>
-              )}
               {activity.effective.sources.length > 0 && (
                 <Button variant="ghost" onClick={() => setDetails("sources")}>
                   Source material
@@ -252,20 +246,14 @@ export function FocusPage({
             >
               <SheetContent className="w-full! overflow-y-auto sm:max-w-[min(960px,90vw)]!">
                 <SheetHeader>
-                  <SheetTitle>{details === "reply" ? "Reply draft" : "Source material"}</SheetTitle>
+                  <SheetTitle>Source material</SheetTitle>
                 </SheetHeader>
-                {details === "reply" ? (
-                  <div className="@container flex min-h-0 flex-1 flex-col">
-                    <ReplyActivityDetail activity={activity} />
-                  </div>
-                ) : (
-                  <div className="px-5 pb-8">
-                    <ActivitySources activity={activity} />
-                    {activity.effective.detail && (
-                      <ActivityMarkdown text={activity.effective.detail} />
-                    )}
-                  </div>
-                )}
+                <div className="px-5 pb-8">
+                  <ActivitySources activity={activity} />
+                  {activity.effective.detail && (
+                    <ActivityMarkdown text={activity.effective.detail} />
+                  )}
+                </div>
               </SheetContent>
             </Sheet>
           </>

@@ -22,12 +22,7 @@ const account: Connection = {
   displayName: "Selected",
   status: "connected",
 };
-const mastodon: Connection = {
-  ...account,
-  id: "mastodon",
-  platform: "mastodon",
-  origin: "https://mastodon.invalid",
-};
+const second: Connection = { ...account, id: "second", displayName: "Second" };
 const column = {
   id: "column",
   title: "Research",
@@ -73,10 +68,10 @@ it("publishes JSON tool definitions and only the explicitly selected public acco
   });
 });
 
-it("opens a validated temporary mixed-platform deck and forwards it to the host callback", async () => {
+it("opens a validated temporary multi-account deck and forwards it to the host callback", async () => {
   const onDeck = vi.fn<Parameters<typeof createResearchTools>[1]>();
   const tools = createResearchTools(
-    [account, mastodon],
+    [account, second],
     onDeck,
     vi.fn<NonNullable<Parameters<typeof createResearchTools>[2]>>(),
   );
@@ -85,9 +80,9 @@ it("opens a validated temporary mixed-platform deck and forwards it to the host 
     columns: [
       column,
       {
-        title: "Tag",
-        connectionId: mastodon.id,
-        source: { platform: "mastodon", kind: "hashtag", target: "WebMCP" },
+        title: "Author",
+        connectionId: second.id,
+        source: { kind: "user", target: "alice" },
       },
     ],
   });
@@ -101,7 +96,7 @@ it("opens a validated temporary mixed-platform deck and forwards it to the host 
           id: "column",
           source: { platform: "twitter", product: "Latest", following: false },
         },
-        { connectionId: "mastodon" },
+        { connectionId: "second", source: { platform: "twitter", kind: "user" } },
       ],
     },
   });
@@ -239,10 +234,10 @@ it("accepts a mixed context but fetches only columns in the selected account sco
             },
           },
           {
-            id: "mastodon-column",
-            title: "Mastodon",
-            connectionId: mastodon.id,
-            source: { platform: "mastodon", kind: "hashtag", target: "WebMCP" },
+            id: "unselected-column",
+            title: "Unselected",
+            connectionId: second.id,
+            source: { platform: "twitter", kind: "user", target: "alice" },
           },
         ],
       },
@@ -252,7 +247,9 @@ it("accepts a mixed context but fetches only columns in the selected account sco
     ok: true,
     connections: [account],
   });
-  expect(await tools.execute("fetch_column_posts", { columnId: "mastodon-column" })).toMatchObject({
+  expect(
+    await tools.execute("fetch_column_posts", { columnId: "unselected-column" }),
+  ).toMatchObject({
     ok: false,
     error: { code: "account-unavailable" },
   });

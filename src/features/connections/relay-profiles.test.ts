@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProfileUnavailableError } from "./errors";
-import { fetchProfileNames, requireProfileName } from "./profile-service.server";
+import { fetchProfileNames, requireProfileName } from "./relay-profiles.server";
 
 afterEach(() => {
   vi.unstubAllGlobals();

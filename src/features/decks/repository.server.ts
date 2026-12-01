@@ -40,7 +40,9 @@ export function loadDeck(id: string, database = getDatabase()): SavedDeck | null
     .from(deckColumns)
     .where(eq(deckColumns.deckId, id))
     .orderBy(asc(deckColumns.position))
-    .all();
+    .all()
+    // Mastodon and Reddit columns from the retired timeline reader stay stored but are not shown.
+    .filter((column) => column.source.platform === "twitter");
   return savedDeckSchema.parse({ ...record, columns });
 }
 

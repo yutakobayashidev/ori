@@ -1,11 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
-import { ProfileUnavailableError } from "../profiles/errors";
-import { fetchProfileNames } from "../profiles/profile-service.server";
+import { ProfileUnavailableError } from "./errors";
+import { fetchProfileNames } from "./relay-profiles.server";
 import { type AppDatabase, getDatabase } from "../storage/database.server";
 import { connections } from "../storage/schema";
 import type { Connection } from "./model";
-import { redditGatewayConnection } from "./reddit-gateway.server";
 
 function relayOrigin(): string {
   const configured = process.env.TWITTER_RELAY_BASE_URL;
@@ -94,16 +93,14 @@ export async function listConnections(
       .where(and(eq(connections.platform, "twitter"), eq(connections.status, "connected")))
       .run();
   }
+  // Mastodon rows from the retired timeline reader may remain; only relay accounts are usable.
   const saved = database
     .select(publicFields)
     .from(connections)
+    .where(eq(connections.platform, "twitter"))
     .orderBy(asc(connections.createdAt), asc(connections.id))
-    .all();
-  const reddit = redditGatewayConnection();
-  return {
-    connections: [...saved, ...(reddit ? [reddit] : [])],
-    ...(relayError ? { relayError } : {}),
-  };
+    .all() as Connection[];
+  return { connections: saved, ...(relayError ? { relayError } : {}) };
 }
 
 export async function requireTwitterConnection(

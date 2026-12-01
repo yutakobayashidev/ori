@@ -5,7 +5,6 @@ import { ActivityTimeLabel } from "#/features/focus/focus-controls";
 import { StartFocusButton } from "#/features/focus/start-focus-button";
 import { ActivityTimeDetails } from "#/features/focus/time-details";
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
 import {
   Circle,
   CircleCheck,
@@ -191,9 +190,7 @@ export function BoardPage() {
                             )}
                           </div>
                           <div className="flex items-center gap-2 border-t border-black/5 px-4 py-3 text-xs text-muted-foreground">
-                            <span className="rounded-md border px-2 py-1">
-                              {activity.effective.kind === "reply" ? "Reply" : "Task"}
-                            </span>
+                            <span className="rounded-md border px-2 py-1">Task</span>
                             {activity.effective.section === "focus" && (
                               <span className="rounded-md border px-2 py-1">Focus</span>
                             )}
@@ -269,15 +266,6 @@ export function BoardPage() {
                         ))}
                       </select>
                     </label>
-                    {selected.effective.kind === "reply" && (
-                      <Link
-                        className="text-xs text-muted-foreground underline underline-offset-4"
-                        to="/support"
-                        search={{ activity: selected.id, view: "all" }}
-                      >
-                        Open reply in Messages
-                      </Link>
-                    )}
                   </div>
                 </div>
                 <ExecutionDetail key={selected.id} activity={selected} />

@@ -1,8 +1,7 @@
 export const workspaceAppResource = {
   uri: "ui://personal-workspace/app-v1.html",
   name: "Personal Workspace",
-  description:
-    "Research decks, posts, activities and reply drafts using the workspace's shared UI.",
+  description: "Research decks, posts and activities using the workspace's shared UI.",
   mimeType: "text/html;profile=mcp-app",
   _meta: {
     ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } },
@@ -22,7 +21,7 @@ const appTools = new Set([
 export function workspaceAppToolMeta(name: string) {
   if (name === "get_activity_audit")
     return { ui: { visibility: ["model", "app"] }, "openai/widgetAccessible": true };
-  if (name === "update_activity" || name === "get_beeper_asset")
+  if (name === "update_activity")
     return { ui: { visibility: ["app"] }, "openai/widgetAccessible": true };
   if (!appTools.has(name)) return undefined;
   return {

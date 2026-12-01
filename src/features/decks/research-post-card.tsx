@@ -112,7 +112,7 @@ export function ResearchPostCard({
             <div
               data-testid="research-post-text"
               className="my-2 text-sm leading-post whitespace-pre-wrap"
-              // Mastodon content trust boundary: Mastodon HTML is sanitized by the server allowlist before normalization.
+              // Trust boundary: only research snapshots saved by the retired Mastodon reader carry HTML, sanitized by its server allowlist.
               dangerouslySetInnerHTML={{ __html: post.html }}
             />
           ) : (

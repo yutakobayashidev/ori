@@ -5,18 +5,9 @@ import {
   Server,
   type ToolAnnotations,
 } from "@modelcontextprotocol/server";
-import { z } from "zod";
 import { authorizeMcpRequest } from "./oauth.server";
 import appHtml from "virtual:workspace-mcp-app";
 import { workspaceAppResource, workspaceAppToolMeta, workspaceAppResultMeta } from "./app-resource";
-import {
-  identitySchema,
-  listMcpEvents,
-  subscribeMcpEvent,
-  subscriptionSchema,
-  unsubscribeMcpEvent,
-} from "../mcp-events/events.server";
-import { CallbackEndpointError } from "../mcp-events/webhook.server";
 import { createWorkspaceTools } from "./workspace-tools.server";
 
 type Tools = {
@@ -51,7 +42,6 @@ function serverFor(tools: Tools, workspace: boolean, execution: boolean) {
     workspace || (execution && ["get_activity_context", "update_activity_progress"].includes(name));
   const capabilities = {
     tools: {},
-    ...(workspace ? { events: {} } : {}),
     ...(hasApps ? { resources: {} } : {}),
   };
   const server = new Server({ name: "personal-workspace", version: "1.0.0" }, { capabilities });
@@ -62,29 +52,6 @@ function serverFor(tools: Tools, workspace: boolean, execution: boolean) {
         throw new ProtocolError(-32002, "Resource not found.");
       return { contents: [{ ...workspaceAppResource, text: appHtml }] };
     });
-  }
-  if (workspace) {
-    server.setRequestHandler(
-      "events/list",
-      { params: z.object({ cursor: z.null().optional() }).default({}) },
-      () => listMcpEvents(),
-    );
-    server.setRequestHandler("events/subscribe", { params: subscriptionSchema }, async (params) => {
-      try {
-        return await subscribeMcpEvent(params);
-      } catch (error) {
-        if (error instanceof CallbackEndpointError)
-          throw new ProtocolError(-32015, "Callback verification failed.", {
-            reason: error.reason,
-          });
-        if (error instanceof z.ZodError)
-          throw new ProtocolError(-32602, "Invalid event subscription.");
-        throw new ProtocolError(-32603, "Could not save event subscription.");
-      }
-    });
-    server.setRequestHandler("events/unsubscribe", { params: identitySchema }, (params) =>
-      unsubscribeMcpEvent(params),
-    );
   }
   server.setRequestHandler("tools/list", () => ({
     tools: tools.definitions.map((tool) => ({

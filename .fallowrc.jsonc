@@ -6,13 +6,12 @@
     "e2e/**/*.{test,spec}.ts",
     "e2e/mock-relay.mjs",
     "e2e/fixtures/execution-runtime.mjs",
-    // Invoked as TWITTER_LITE_BEEPER_CLI by Playwright's webServer command.
-    "e2e/fixtures/beeper-cli.mjs",
     "public/sw.js",
-    "scripts/events-worker.ts",
     // Executed by the optional runtime container's HEALTHCHECK.
     "runtime/healthcheck.mjs",
     "src/features/mcp-app/main.tsx",
+    // Registered by path in the Nitro plugin list in vite.config.ts.
+    "src/features/observability/nitro-plugin.ts",
   ],
   "ignoreFindings": ["e2e/generated/**"],
   "ignoreExports": [
@@ -42,11 +41,6 @@
     {
       // Members are consumed through base.extend() in activity-fixtures.ts by the integration tests.
       "files": ["e2e/models/ActivitiesPage.ts"],
-      "rules": { "unused-class-members": "off" },
-    },
-    {
-      // CallbackEndpointError.code is asserted structurally with toMatchObject() in events.test.ts.
-      "files": ["src/features/mcp-events/webhook.server.ts"],
       "rules": { "unused-class-members": "off" },
     },
   ],

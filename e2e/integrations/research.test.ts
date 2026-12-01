@@ -3,37 +3,29 @@ import type { ResearchRun } from "../../src/features/research/model";
 import { expect, test } from "../fixtures";
 import { ResearchPage } from "../models/ResearchPage";
 import { WorkspacePage } from "../models/WorkspacePage";
+import { openDatabase } from "../../src/features/storage/database.server";
 
-test("loads a Reddit search column through the configured public gateway", async ({
-  page,
-  deckPage,
-  workspacePage,
-}) => {
-  await deckPage.goTo();
-  await expect(deckPage.rename).toBeEnabled({ timeout: 15000 });
-  await workspacePage.showDeckManagement();
-  await deckPage.addColumnButton.click();
-  const editor = page.getByRole("form", { name: "Add column", exact: true });
-  await editor.getByLabel("Column name", { exact: true }).fill("Reddit research");
-  await editor
-    .getByRole("combobox", { name: "Connection profile", exact: true })
-    .selectOption("reddit-public");
-  await editor.getByLabel("Reddit search query", { exact: true }).fill("self-hosted AI");
-  await editor.getByRole("combobox", { name: "Sort", exact: true }).selectOption("top");
-  await editor.getByRole("combobox", { name: "Time range", exact: true }).selectOption("week");
-  await editor.getByRole("button", { name: "Add and search" }).click();
-  await workspacePage.closeMobileSidebar();
-  const post = deckPage
-    .column("Reddit research")
-    .getByTestId("research-post")
-    .filter({ hasText: "Self-hosted AI discussion" });
-  await expect(post).toContainText("Self-hosted AI discussion");
-  await expect(post).toContainText("r/selfhosted");
-  await expect(post.getByRole("link", { name: "Open original post" })).toHaveAttribute(
-    "href",
-    "https://www.reddit.com/r/selfhosted/comments/reddit123/self_hosted_ai_discussion/",
-  );
-});
+/** The deck page syncs relay profiles into connections; read the ID bound to a profile. */
+async function relayConnectionId(displayName: string) {
+  let id = "";
+  await expect
+    .poll(() => {
+      const database = openDatabase(process.env.TWITTER_LITE_E2E_DB_PATH ?? "");
+      try {
+        const row = database.$client
+          .prepare(
+            "SELECT id FROM connections WHERE platform = 'twitter' AND display_name = ? AND status = 'connected'",
+          )
+          .get(displayName) as { id: string } | undefined;
+        id = row?.id ?? "";
+      } finally {
+        database.$client.close();
+      }
+      return id;
+    })
+    .not.toBe("");
+  return id;
+}
 
 test("pushes the current research snapshot on each SSE connection", async ({ page, deckPage }) => {
   await deckPage.goTo();
@@ -71,13 +63,8 @@ test("restores the conversation and growing temporary deck from reconnect snapsh
   workspacePage,
 }) => {
   await deckPage.goTo();
-  await workspacePage.showDeckManagement();
-  await deckPage.addColumnButton.click();
-  const accounts = deckPage.editorProfile;
-  await accounts.selectOption({ label: "e2e" });
-  const connectionId = await accounts.inputValue();
-  await page.keyboard.press("Escape");
-  await workspacePage.closeMobileSidebar();
+  await expect(workspacePage.researchReady).toBeEnabled();
+  const connectionId = await relayConnectionId("e2e");
   const run: ResearchRun = {
     id: "36ad8cc7-318c-46ae-94fa-28d30336f027",
     threadId: "conversation-test",
@@ -209,13 +196,8 @@ test("renders Markdown and reveals an unloaded citation in an offscreen deck col
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await deckPage.goTo();
-  await workspacePage.showDeckManagement();
-  await deckPage.addColumnButton.click();
-  const accounts = deckPage.editorProfile;
-  await accounts.selectOption({ label: "e2e" });
-  const connectionId = await accounts.inputValue();
-  await page.keyboard.press("Escape");
-  await workspacePage.closeMobileSidebar();
+  await expect(workspacePage.researchReady).toBeEnabled();
+  const connectionId = await relayConnectionId("e2e");
   const source: DeckColumn = {
     id: "citation-column-2",
     title: "引用の観点",

@@ -1,9 +1,8 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-type Destination = "Home" | "Vitals" | "Messages" | "Journal" | "Reader" | "Research";
+type Destination = "Home" | "Vitals" | "Journal" | "Research";
 
 export class WorkspacePage {
-  readonly manageAccounts: Locator;
   readonly toggleSidebar: Locator;
   readonly mobileSidebar: Locator;
   readonly closeSidebar: Locator;
@@ -12,7 +11,6 @@ export class WorkspacePage {
   readonly researchReady: Locator;
 
   constructor(readonly page: Page) {
-    this.manageAccounts = page.getByRole("button", { name: "Manage connected accounts" });
     this.toggleSidebar = page.getByRole("button", { name: "Toggle sidebar" });
     this.mobileSidebar = page.locator('[data-mobile="true"][data-sidebar="sidebar"]');
     this.closeSidebar = page.getByRole("button", { name: "Close sidebar", exact: true });
@@ -36,7 +34,7 @@ export class WorkspacePage {
   }
 
   async ensureSidebarOpen() {
-    if (!(await this.manageAccounts.isVisible())) await this.toggleSidebar.click();
+    if (!(await this.navigationLink("Home").isVisible())) await this.toggleSidebar.click();
   }
 
   async showDeckManagement() {
@@ -56,10 +54,5 @@ export class WorkspacePage {
       await this.closeSidebar.click();
       await expect(this.mobileSidebar).toBeHidden();
     }
-  }
-
-  async openConnectedAccounts() {
-    await this.ensureSidebarOpen();
-    await this.manageAccounts.click();
   }
 }

@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { legacyWorkspaceSchema } from "./legacy-import";
 import {
   type DeckPersistenceFailure,
   deleteDeckInputSchema,
@@ -47,12 +46,3 @@ export const replaceSavedDeck = createServerFn({ method: "POST" })
 export const deleteSavedDeck = createServerFn({ method: "POST" })
   .validator(deleteDeckInputSchema)
   .handler(({ data }) => run((repository) => repository.deleteDeck(data)));
-
-export const importBrowserDecks = createServerFn({ method: "POST" })
-  .validator(legacyWorkspaceSchema)
-  .handler(({ data }) =>
-    run(async () => {
-      const { importLegacyWorkspace } = await import("./import.server");
-      return importLegacyWorkspace(data);
-    }),
-  );

@@ -9,10 +9,8 @@ const upstream = vi.hoisted(() => ({
   search: vi.fn<typeof import("../posts/post-service").searchPage>(),
   user: vi.fn<typeof import("../posts/post-service").loadUserPage>(),
   list: vi.fn<typeof import("../posts/post-service").loadListPage>(),
-  mastodon: vi.fn<typeof import("../platforms/mastodon-feed.server").fetchMastodonPage>(),
   mapPost: vi.fn<typeof import("../platforms/twitter").mapTwitterPost>(),
   twitterLists: vi.fn<typeof import("../posts/post-service").loadListChoices>(),
-  mastodonLists: vi.fn<typeof import("../platforms/mastodon-feed.server").fetchMastodonLists>(),
 }));
 vi.mock("../connections/repository.server", () => ({
   requireTwitterConnection: upstream.connection,
@@ -27,11 +25,6 @@ vi.mock("../posts/post-service", () => ({
   loadListPage: upstream.list,
 }));
 vi.mock("../platforms/twitter", () => ({ mapTwitterPost: upstream.mapPost }));
-vi.mock("../platforms/mastodon-feed.server", () => ({
-  fetchMastodonLists: upstream.mastodonLists,
-  fetchMastodonPage: upstream.mastodon,
-  MastodonFeedError: class extends Error {},
-}));
 beforeEach(() => vi.clearAllMocks());
 const connection: Connection = {
   id: "selected",
@@ -50,7 +43,7 @@ const post: import("../platforms/types").ResearchPost = {
   author: { name: "Alice", handle: "alice" },
 };
 
-it.each(["twitter", "mastodon"] as const)(
+it.each(["twitter"] as const)(
   "discovers %s lists and reuses a returned list in a temporary column",
   async (platform) => {
     const list = {
@@ -62,7 +55,6 @@ it.each(["twitter", "mastodon"] as const)(
     upstream.connection.mockResolvedValue("server-relay-profile");
     upstream.reader.mockReturnValue({ internal: "reader" });
     upstream.twitterLists.mockResolvedValue({ ok: true, lists: [list] });
-    upstream.mastodonLists.mockResolvedValue([list]);
     const fetchPage = vi
       .fn<NonNullable<Parameters<typeof createResearchTools>[2]>>()
       .mockResolvedValue({ posts: [] });
@@ -81,7 +73,7 @@ it.each(["twitter", "mastodon"] as const)(
     });
     expect(JSON.stringify(result)).not.toContain("private-sentinel");
     const listed = result as {
-      lists: { platform: "twitter" | "mastodon"; id: string; name: string }[];
+      lists: { platform: "twitter"; id: string; name: string }[];
     };
     assert.isDefined(listed.lists[0]);
     const returned = listed.lists[0];
@@ -115,22 +107,18 @@ it.each(["twitter", "mastodon"] as const)(
   },
 );
 
-it.each(["twitter", "mastodon"] as const)(
-  "accepts an empty %s list collection",
-  async (platform) => {
-    upstream.twitterLists.mockResolvedValue({ ok: true, lists: [] });
-    upstream.mastodonLists.mockResolvedValue([]);
-    const tools = createResearchTools(
-      [{ ...connection, platform }],
-      vi.fn<Parameters<typeof createResearchTools>[1]>(),
-    );
-    expect(await tools.execute("list_lists", { connectionId: connection.id })).toEqual({
-      ok: true,
-      connectionId: connection.id,
-      lists: [],
-    });
-  },
-);
+it.each(["twitter"] as const)("accepts an empty %s list collection", async (platform) => {
+  upstream.twitterLists.mockResolvedValue({ ok: true, lists: [] });
+  const tools = createResearchTools(
+    [{ ...connection, platform }],
+    vi.fn<Parameters<typeof createResearchTools>[1]>(),
+  );
+  expect(await tools.execute("list_lists", { connectionId: connection.id })).toEqual({
+    ok: true,
+    connectionId: connection.id,
+    lists: [],
+  });
+});
 
 it.each(["not-selected", "disconnected"])(
   "rejects list discovery for %s accounts before calling a provider",
@@ -145,7 +133,6 @@ it.each(["not-selected", "disconnected"])(
     });
     expect(upstream.connection).not.toHaveBeenCalled();
     expect(upstream.twitterLists).not.toHaveBeenCalled();
-    expect(upstream.mastodonLists).not.toHaveBeenCalled();
   },
 );
 
@@ -211,22 +198,6 @@ it("returns a safe domain failure when Twitter list discovery fails", async () =
   expect(JSON.stringify(result)).not.toContain("private-sentinel");
 });
 
-it("returns a safe failure when Mastodon list discovery throws", async () => {
-  upstream.mastodonLists.mockRejectedValue(new Error("private-sentinel"));
-  const tools = createResearchTools(
-    [{ ...connection, platform: "mastodon" }],
-    vi.fn<Parameters<typeof createResearchTools>[1]>(),
-  );
-  const result = await tools.execute("list_lists", {
-    connectionId: connection.id,
-  });
-  expect(result).toMatchObject({
-    ok: false,
-    error: { code: "source-unavailable" },
-  });
-  expect(JSON.stringify(result)).not.toContain("private-sentinel");
-});
-
 it.each([
   [{ kind: "search", query: "WebMCP" }, "search"],
   [{ kind: "user", target: "@alice" }, "user"],
@@ -266,27 +237,3 @@ it.each([
     );
   },
 );
-
-it("routes Mastodon directly through the normalized page service", async () => {
-  const source = { platform: "mastodon", kind: "hashtag", target: "WebMCP" };
-  upstream.mastodon.mockResolvedValue({
-    posts: [{ ...post, platform: "mastodon" }],
-  });
-  const tools = createResearchTools(
-    [{ ...connection, platform: "mastodon" }],
-    vi.fn<Parameters<typeof createResearchTools>[1]>(),
-  );
-  await tools.execute("open_temporary_deck", {
-    title: "Research",
-    columns: [{ id: "column", title: "Source", connectionId: connection.id, source }],
-  });
-  expect(await tools.execute("fetch_column_posts", { columnId: "column" })).toMatchObject({
-    ok: true,
-    posts: [{ platform: "mastodon" }],
-  });
-  expect(upstream.mastodon).toHaveBeenCalledWith({
-    connectionId: connection.id,
-    source,
-    cursor: undefined,
-  });
-});

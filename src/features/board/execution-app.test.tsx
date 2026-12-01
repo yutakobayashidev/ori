@@ -88,7 +88,7 @@ it("restores a persisted tool result into an opaque sandbox and forwards only sc
     toolCalls: [call],
   });
   const view = render(<ExecutionToolResult runId={run.id} call={run.toolCalls[0] ?? call} />);
-  const iframe = screen.getByTitle("Task and reply draft workspace");
+  const iframe = screen.getByTitle("Task workspace");
   await waitFor(() => expect(iframe.getAttribute("srcdoc")).toContain("connect-src 'none'"));
   expect(iframe).toHaveAttribute("sandbox", "allow-scripts allow-forms");
   expect(mocks.load).toHaveBeenCalledWith({
@@ -154,7 +154,7 @@ it("does not load arbitrary tool-provided app resources", () => {
       }}
     />,
   );
-  expect(screen.queryByTitle("Task and reply draft workspace")).toBeNull();
+  expect(screen.queryByTitle("Task workspace")).toBeNull();
   expect(mocks.load).not.toHaveBeenCalled();
 });
 

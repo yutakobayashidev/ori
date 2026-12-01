@@ -8,26 +8,11 @@ export class ActivitiesPage {
   async expand(id: string) {
     await this.card(id).getByRole("button", { expanded: false }).click();
   }
-  async openReply(id: string) {
-    await this.expand(id);
-    await this.card(id)
-      .getByRole("link", { name: /^Review reply to / })
-      .click();
-  }
   complete(title: string) {
     return this.page.getByRole("button", { name: `Complete ${title}`, exact: true });
   }
   restore(title: string) {
     return this.page.getByRole("button", { name: `Restore ${title}`, exact: true });
-  }
-  get draft() {
-    return this.page.getByRole("textbox", { name: "Reply draft", exact: true });
-  }
-  get saveDraft() {
-    return this.page.getByRole("button", { name: "Save draft", exact: true });
-  }
-  get useProposedDraft() {
-    return this.page.getByRole("button", { name: "Use proposed draft", exact: true });
   }
   get later() {
     return this.page.getByRole("button", { name: "Later", exact: true });
@@ -35,19 +20,7 @@ export class ActivitiesPage {
   get bringBack() {
     return this.page.getByRole("button", { name: "Bring back", exact: true });
   }
-  get sources() {
-    return this.page.getByRole("region", { name: "Conversation history" });
-  }
-  get details() {
-    return this.page.getByRole("region", { name: "Message details" });
-  }
-  action(title: string) {
-    return this.page
-      .getByRole("navigation", { name: "Conversation actions" })
-      .getByRole("button", { name: title });
-  }
-  async saveReply(text: string) {
-    await this.draft.fill(text);
-    await this.saveDraft.click();
+  sources(id: string) {
+    return this.card(id).getByRole("region", { name: "Activity sources" });
   }
 }

@@ -114,8 +114,6 @@ test("creates temporary research, edits it, persists explicitly and reopens it o
   expect(deck.persisted).toBe(false);
   expect(savedCount()).toEqual({ count: 0 });
   await expect(deckPage.postText("alternate · Latest · all page 1")).toBeVisible();
-  await deckPage.openColumnActions("日本語");
-  await deckPage.editColumn.click();
   const replaced = await executeTool(page, "set_deck", {
     deckId: deck.id,
     title: "更新した調査",

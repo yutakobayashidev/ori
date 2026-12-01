@@ -6,7 +6,7 @@ test("MCP App reuses web activity controls and persists decisions through the Ch
   request,
 }, testInfo) => {
   const taskId = crypto.randomUUID();
-  const replyId = crypto.randomUUID();
+  const followUpId = crypto.randomUUID();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   async function rpc(method: string, params: unknown = {}) {
@@ -43,10 +43,10 @@ test("MCP App reuses web activity controls and persists decisions through the Ch
         sources: [],
       },
       {
-        id: replyId,
-        kind: "reply",
-        title: "Reply to Alice",
-        nextAction: "Review the draft",
+        id: followUpId,
+        kind: "task",
+        title: "Follow up with Alice",
+        nextAction: "Review the request",
         sources: [
           {
             id: "source",
@@ -60,16 +60,10 @@ test("MCP App reuses web activity controls and persists decisions through the Ch
             excerpt: "Can you review this?",
           },
         ],
-        reply: {
-          sourceId: "source",
-          recipientName: "Alice",
-          context: "Review request",
-          draft: "I will review it.",
-        },
       },
     ],
   });
-  const initial = await tool("get_activity_context", { activityIds: [taskId, replyId] });
+  const initial = await tool("get_activity_context", { activityIds: [taskId, followUpId] });
   const catalog = await rpc("tools/list");
   const uri = catalog.tools.find((entry: { name: string }) => entry.name === "get_activity_context")
     ._meta.ui.resourceUri;
@@ -117,16 +111,16 @@ test("MCP App reuses web activity controls and persists decisions through the Ch
     (await tool("get_activity_context", { activityIds: [taskId] })).structuredContent.activities[0]
       .userState,
   ).toBe("completed");
-  await app.getByRole("button", { name: /Reply to Alice Review the draft/ }).click();
-  await app.getByRole("button", { name: "Review reply to Alice" }).click();
-  await expect(app.getByLabel("Reply draft")).toHaveValue("I will review it.");
-  await app.getByLabel("Reply draft").fill("Reviewed in ChatGPT.");
-  await app.getByRole("button", { name: "Save draft" }).click();
-  await expect(app.getByText("Draft saved", { exact: true })).toBeVisible();
-  expect(
-    (await tool("get_activity_context", { activityIds: [replyId] })).structuredContent.activities[0]
-      .effective.reply.draft,
-  ).toBe("Reviewed in ChatGPT.");
+  await app.getByRole("button", { name: /Follow up with Alice Review the request/ }).click();
+  await expect(app.getByText("Can you review this?", { exact: true })).toBeVisible();
+  await app.getByRole("button", { name: "Later", exact: true }).click();
+  await expect
+    .poll(
+      async () =>
+        (await tool("get_activity_context", { activityIds: [followUpId] })).structuredContent
+          .activities[0].userState,
+    )
+    .toBe("deferred");
   await page.screenshot({
     path: testInfo.outputPath("mcp-app-activities.png"),
     animations: "disabled",

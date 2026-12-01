@@ -7,27 +7,24 @@ export type HomeAction =
   | { type: "task-status"; id: string; status: "todo" | "done" | "later" }
   | { type: "task-move"; id: string; direction: -1 | 1 }
   | { type: "routine-step"; id: string; step: string; done: boolean }
-  | { type: "contact"; id: string }
-  | { type: "contact-status"; id: string; status: "later" | "waiting" }
   | {
       type: "journal";
       kind: "メモ" | "再開地点" | "服薬" | "体重";
       text: string;
     }
-  | { type: "navigate"; to: "/support" | "/journal" | "/inbox" | "/deck" };
+  | { type: "navigate"; to: "/journal" | "/deck" };
 
 type Interpretation = { action: HomeAction; label: string } | { error: string };
 
 const unsupported = {
   error:
-    "Try one action at a time, such as “Add grocery shopping”, “Reply to Aoki”, or “Note: A thought”.",
+    "Try one action at a time, such as “Add grocery shopping”, “Complete grocery shopping”, or “Note: A thought”.",
 };
 
 /** Local, deterministic prototype. Returns a proposal; never performs an action. */
 export function interpretAction(
   input: string,
   tasks: Array<{ id: string; title: string; steps?: string[] }>,
-  contacts: Array<{ id: string; name: string }>,
 ): Interpretation {
   let text = input
     .trim()
@@ -38,12 +35,10 @@ export function interpretAction(
     return { error: "Please review this action in the relevant screen." };
   text = text
     .replace(
-      /^open (messages|journal|reader|research|deck)$/i,
+      /^open (journal|research|deck)$/i,
       (_, name: string) =>
         ({
-          messages: "連絡",
           journal: "記録",
-          reader: "リーダー",
           research: "Research",
           deck: "デッキ",
         })[name.toLowerCase()] ?? name,
@@ -52,9 +47,7 @@ export function interpretAction(
     .replace(/^resume(?: point)?\s*:/i, "再開地点:")
     .replace(/^weight\s*:?\s*/i, "体重:")
     .replace(/^log medication$|^took (?:my )?medication$/i, "服薬した")
-    .replace(/^reply to (.+)$/i, "$1に返信")
     .replace(/^defer (.+)$/i, "$1を保留")
-    .replace(/^mark (.+) (?:as )?waiting$/i, "$1を相手待ち")
     .replace(
       /^move (.+) (up|down)$/i,
       (_, title: string, direction: string) =>
@@ -76,10 +69,8 @@ export function interpretAction(
     };
   }
 
-  const navigation: Record<string, "/support" | "/journal" | "/inbox" | "/deck"> = {
-    連絡: "/support",
+  const navigation: Record<string, "/journal" | "/deck"> = {
     記録: "/journal",
-    リーダー: "/inbox",
     Research: "/deck",
     デッキ: "/deck",
   };
@@ -88,7 +79,7 @@ export function interpretAction(
   if (route)
     return {
       action: { type: "navigate", to: route },
-      label: `Open ${{ "/support": "Messages", "/journal": "Journal", "/inbox": "Reader", "/deck": "Research" }[route]}`,
+      label: `Open ${route === "/journal" ? "Journal" : "Research"}`,
     };
 
   const note = text.match(/^(メモ|再開地点)[：:\s]+(.+)$/s);
@@ -113,50 +104,6 @@ export function interpretAction(
     return {
       action: { type: "journal", kind: "服薬", text: "Took medication" },
       label: "Log medication",
-    };
-  }
-
-  const contact = text.match(
-    /^(.+?)(?:さん)?(?:に返信(?:したい|する)?|の返信(?:を開いて|を開く)?|を相手待ち(?:にして|にする)?|を保留(?:にして|にする)?)$/,
-  );
-  if (contact?.[1]) {
-    const name = contact[1].trim();
-    const matches = contacts.filter(
-      (item) =>
-        item.name === name ||
-        item.name.replace(/\s/g, "") === name ||
-        item.name.split(/\s+/).some((part) => part.toLowerCase() === name.toLowerCase()),
-    );
-    const matchingTasks = tasks.filter((task) => task.title === name);
-    const matchingTask = matchingTasks[0];
-    if (matches.length === 0 && matchingTasks.length === 1 && matchingTask && /保留/.test(text)) {
-      return {
-        action: {
-          type: "task-status",
-          id: matchingTask.id,
-          status: "later",
-        },
-        label: `Defer ${name}`,
-      };
-    }
-    if (matches.length > 0 && matchingTasks.length > 0 && /保留/.test(text)) {
-      return {
-        error: "This matches both a task and a contact. Please use the relevant screen.",
-      };
-    }
-    const person = matches[0];
-    if (matches.length !== 1 || !person)
-      return { error: "Please enter the full name of one contact." };
-    if (/相手待ち|保留/.test(text)) {
-      const status = text.includes("相手待ち") ? "waiting" : "later";
-      return {
-        action: { type: "contact-status", id: person.id, status },
-        label: `Mark the conversation with ${person.name} as ${status === "waiting" ? "waiting" : "later"}`,
-      };
-    }
-    return {
-      action: { type: "contact", id: person.id },
-      label: `Review reply to ${person.name}`,
     };
   }
 

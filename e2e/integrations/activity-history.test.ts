@@ -57,7 +57,7 @@ test("keeps task numbers and shows owner and MCP changes in task and global hist
   );
 });
 
-test("shows successful MCP reply changes without adding failed attempts to activity history", async ({
+test("shows successful MCP changes without adding failed attempts to activity history", async ({
   page,
   activityMcp,
 }) => {
@@ -68,7 +68,7 @@ test("shows successful MCP reply changes without adding failed attempts to activ
     requestId: randomUUID(),
     expectedRevision: revision,
     id,
-    overrides: { draft: "Thursday at 14:00 works." },
+    overrides: { title: "Choose Thursday at 14:00" },
   };
   await activityMcp.tool("update_activity", input);
   await activityMcp.tool("update_activity", {
@@ -78,8 +78,8 @@ test("shows successful MCP reply changes without adding failed attempts to activ
   });
   await page.goto(`/history?activity=${id}`);
   const history = page.getByRole("region", { name: "Activity history" });
-  await expect(history).toContainText("Thursday at 14:00 works.");
-  await expect(history).toContainText("Could we meet on Tuesday or Thursday?");
+  await expect(history).toContainText("Choose Thursday at 14:00");
+  await expect(history).toContainText("Propose review times");
   const audit = await activityMcp.tool<ActivityAuditPage>("get_activity_audit", { activityId: id });
   expect(audit.entries.filter((entry) => entry.requestId === input.requestId)).toHaveLength(1);
   await expect(page.getByRole("button", { name: "MCP & events" })).toHaveCount(0);

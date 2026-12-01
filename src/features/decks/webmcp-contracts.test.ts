@@ -106,54 +106,15 @@ describe("deck tool input", () => {
   });
 });
 
-it("builds a mixed-platform deck with explicit account bindings", () => {
-  const deck = prepareDeck(
-    {
-      title: "Mixed",
-      columns: [
-        column,
-        {
-          title: "Mastodon tag",
-          connectionId: "masto",
-          source: { platform: "mastodon", kind: "hashtag", target: "WebMCP" },
-        },
-      ],
-    },
-    [account("main"), { ...account("masto"), platform: "mastodon" }],
-  );
-  expect(deck.columns.map((column) => [column.connectionId, column.source.platform])).toEqual([
-    ["main", "twitter"],
-    ["masto", "mastodon"],
-  ]);
-});
-
-it("accepts public Reddit search columns through the WebMCP deck contract", () => {
-  const reddit: Connection = {
-    id: "reddit-public",
-    platform: "reddit",
-    origin: "https://rdt.home.yutakobayashi.com",
-    accountId: null,
-    displayName: "Reddit gateway",
-    status: "connected",
-  };
-  const deck = prepareDeck(
-    {
-      title: "Reddit research",
-      columns: [
-        {
-          title: "AI agents",
-          connectionId: reddit.id,
-          source: {
-            platform: "reddit",
-            kind: "search",
-            query: "AI agent",
-            sort: "relevance",
-            time: "week",
-          },
-        },
-      ],
-    },
-    [reddit],
-  );
-  expect(deck.columns[0]?.source.platform).toBe("reddit");
+it("rejects retired Mastodon and Reddit sources", () => {
+  for (const source of [
+    { platform: "mastodon", kind: "hashtag", target: "WebMCP" },
+    { platform: "reddit", kind: "search", query: "AI agent", sort: "relevance", time: "week" },
+  ])
+    expect(() =>
+      prepareDeck(
+        { title: "Retired", columns: [{ title: "Retired", connectionId: "main", source }] },
+        [account("main")],
+      ),
+    ).toThrow(/invalid/i);
 });

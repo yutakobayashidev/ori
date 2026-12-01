@@ -20,21 +20,12 @@ test("starts with no invented routines and opens the routine builder", async ({
   await page.screenshot({ path: testInfo.outputPath("home-routine-builder.png") });
 });
 
-test("shows the day flow and conversation context at desktop width", async ({
-  page,
-  homePage,
-  messagesPage,
-  activitiesPage,
-}, testInfo) => {
+test("shows the day flow at desktop width", async ({ page, homePage }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1080 });
   await homePage.goTo();
   await page.waitForLoadState("domcontentloaded");
   await expect(homePage.todayPlan).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("home-desktop.png") });
-  await messagesPage.goTo("?activity=review-times&view=all");
-  await page.waitForLoadState("domcontentloaded");
-  await expect(activitiesPage.draft).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("messages-desktop.png") });
 });
 
 test("previews a natural-language memo and shares the executed record with journal", async ({
@@ -99,50 +90,12 @@ test("adds tasks only after confirmation and persists their deferred and complet
   await expect(activitiesPage.restore("grocery shopping")).toBeVisible();
 });
 
-test("opens a reply activity from home and retains its state through history and reload", async ({
-  page,
-  a11y,
-  homePage,
-  messagesPage,
-  workspacePage,
-  activitiesPage,
-}) => {
-  await homePage.goTo();
-  await activitiesPage.openReply("review-times");
-  await expect(page).toHaveURL(/activity=review-times/);
-  await expect(activitiesPage.draft).toBeVisible();
-  expect((await a11y().analyze()).violations).toEqual([]);
-  await page.goBack();
-  await expect(activitiesPage.card("review-times")).toBeVisible();
-  await page.goForward();
-  await expect(activitiesPage.draft).toBeVisible();
-  await page.reload();
-  await expect(activitiesPage.draft).toBeVisible();
-  await activitiesPage.later.click();
-  await messagesPage.showConversationList();
-  await workspacePage.navigateTo("Home");
-  await expect(activitiesPage.card("review-times")).toHaveCount(0);
-  await page.goto("/support?activity=review-times&view=all");
-  await activitiesPage.bringBack.click();
-  await expect(activitiesPage.later).toBeVisible();
-});
-
-test("updates the prose brief as activities change and opens the referenced reply", async ({
-  homePage,
-  messagesPage,
-  workspacePage,
-  activitiesPage,
-}) => {
+test("updates the prose brief as activities change", async ({ homePage, activitiesPage }) => {
   await homePage.goTo();
   const brief = homePage.dailyBrief;
   await expect(brief).toContainText("Buy detergent");
   await activitiesPage.complete("Buy detergent").click();
   await expect(brief).not.toContainText("Buy detergent");
-  await brief.getByRole("button", { name: "Propose review times", exact: true }).click();
-  await activitiesPage.later.click();
-  await messagesPage.showConversationList();
-  await workspacePage.navigateTo("Home");
-  await expect(brief).not.toContainText("Propose review times");
   await homePage.previewCommand("再開地点：資料の2ページ目から");
   await homePage.applyAction.click();
   await expect(brief).toContainText("資料の2ページ目から");
