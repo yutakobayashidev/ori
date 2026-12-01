@@ -82,12 +82,29 @@ function validateConnections(deck: SavedDeckDefinition, database: AppDatabase) {
 }
 
 function writeColumns(deck: SavedDeckDefinition, database: AppDatabase) {
+  // loadDeck hides retired Mastodon and Reddit columns, so keep them after the visible ones.
+  const retired = database
+    .select({
+      id: deckColumns.id,
+      title: deckColumns.title,
+      connectionId: deckColumns.connectionId,
+      source: deckColumns.source,
+    })
+    .from(deckColumns)
+    .where(eq(deckColumns.deckId, deck.id))
+    .orderBy(asc(deckColumns.position))
+    .all()
+    .filter(
+      (column) =>
+        column.source.platform !== "twitter" && !deck.columns.some(({ id }) => id === column.id),
+    );
   database.delete(deckColumns).where(eq(deckColumns.deckId, deck.id)).run();
-  if (deck.columns.length)
+  const columns = [...deck.columns, ...retired];
+  if (columns.length)
     database
       .insert(deckColumns)
       .values(
-        deck.columns.map((column, position) => ({
+        columns.map((column, position) => ({
           ...column,
           deckId: deck.id,
           position,
