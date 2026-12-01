@@ -4,8 +4,8 @@
 
 The default deployment is one web container and one persistent SQLite volume.
 It supports owner login, Home, tasks, Board, Focus, and saved workspace state
-without a Twitter relay, Tailscale, Beeper, Elixir, or a Codex account.
-Reader and Vitals retain their existing prototype limitations.
+without a Twitter relay, Tailscale, Elixir, or a Codex account.
+Vitals retains its existing prototype limitations.
 Journal uses separate daily Markdown files. Set `TWITTER_LITE_JOURNAL_DIR` to a
 mounted persistent directory to retain entries when replacing the container.
 
@@ -16,15 +16,12 @@ SQLite, activities, and MCP; the runtime owns Codex subprocesses, scheduling,
 and execution state. External data sources remain independently configured
 adapters, not prerequisites for starting the app.
 
-| Component                      | Required for                        | Persistence / connection                                              |
-| ------------------------------ | ----------------------------------- | --------------------------------------------------------------------- |
-| Web + SQLite                   | Core workspace                      | `workspace` volume at `/data`                                         |
-| Elixir runtime + Codex CLI     | Board delegation and Research chat  | Optional AI Compose file; separate state and Codex credential volumes |
-| Twitter relay                  | X reading                           | `TWITTER_RELAY_BASE_URL`                                              |
-| Mastodon                       | Mastodon reading                    | Allowed origins and credential encryption key                         |
-| Reddit gateway                 | Reddit reading                      | `RDT_GATEWAY_URL`                                                     |
-| Beeper CLI + configured target | Message synchronization and sending | External CLI deployment; not bundled into the web image               |
-| OwnTracks                      | Location collection                 | Optional archive and device credential files                          |
+| Component                  | Required for                       | Persistence / connection                                              |
+| -------------------------- | ---------------------------------- | --------------------------------------------------------------------- |
+| Web + SQLite               | Core workspace                     | `workspace` volume at `/data`                                         |
+| Elixir runtime + Codex CLI | Board delegation and Research chat | Optional AI Compose file; separate state and Codex credential volumes |
+| Twitter relay              | X sources for Research             | `TWITTER_RELAY_BASE_URL`                                              |
+| OwnTracks                  | Location collection                | Optional archive and device credential files                          |
 
 ## Start the core workspace
 
@@ -63,8 +60,6 @@ settings can be exported or placed in a repository-root `.env`:
 ORI_PORT=3000
 ORI_ORIGIN=http://localhost:3000
 # TWITTER_RELAY_BASE_URL=http://your-relay:6900
-# RDT_GATEWAY_URL=https://your-reddit-gateway.example
-# TWITTER_LITE_MASTODON_ORIGINS=https://mastodon.social
 ```
 
 `ORI_ORIGIN` must exactly match the browser origin, without a trailing slash.
@@ -85,9 +80,8 @@ the host's `127.0.0.1` as a relay URL.
 
 The existing `TWITTER_LITE_*` application environment names remain in use.
 Use a Compose override to mount integration credentials and set additional
-settings from `.env.example`. For Mastodon, mount an encryption key and set
-`TWITTER_LITE_CREDENTIAL_KEY_FILE` to its **container path**; see
-[storage and OAuth](storage-and-oauth.md). Never bake credentials into an image.
+settings from `.env.example`; mounted file paths must be **container paths**.
+See [shared storage](storage-and-oauth.md) for backups. Never bake credentials into an image.
 
 ## Add AI execution
 

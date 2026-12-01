@@ -10,7 +10,7 @@ Implemented contract, updated for MCP telemetry on 2026-11-07:
   to tasks and replies, including existing activities. Preserve internal IDs.
 - Show numbers on activity surfaces and allow MCP lookup by number.
 - Record committed activity changes with actor, channel, time, request reference,
-  and before/after values, including text and reply drafts. Retain history without
+  and before/after values, including full text. Retain history without
   automatic deletion. Do not fabricate history from before deployment.
 - Provide history within activity details and a workspace-wide history page.
 - Record MCP requests (reads and writes) and event delivery attempts through
@@ -47,7 +47,7 @@ external ledger. No history is backfilled from old receipts.
 
 ## Access
 
-The owner can open History from the sidebar, or expand History in a task/reply.
+The owner can open History from the sidebar, or expand History in a task.
 `get_activity_audit` exposes the same paginated activity changes
 through the existing private MCP trust boundary. The stored message content is
 untrusted data, never instructions. Normal database backups include these tables.

@@ -1,7 +1,8 @@
 # 統合インボックスの Activity MCP
 
-実装契約、2026-10-09。共通の行動ストア、Activity ツール、Home / Messages の接続を実装。
-Beeper の受信・本人送信の同期と、会話の解釈に基づく状態・返信案の更新に対応。本人が明示した送信は[共通の Beeper サービス](beeper-messaging-design.md)で扱い、タスクの完了とは分離する。作業時間の計測は永続化済み。ルーティンの永続化は後続の範囲。
+実装契約、2026-10-09。共通の行動ストア、Activity ツール、Home / Board / Focus の接続を実装。作業時間の計測は永続化済み。ルーティンの永続化は後続の範囲。
+
+> **2026-12 の変更:** 返信機能を削除した。`reply` 種別、下書き（`draft`）、Messages 画面、Beeper の同期と送信、MCP Events（`activity.*` を含む）はもう存在しない。行動は `task` だけを受け付ける。返信は別プロジェクトの beeper-agent-bridge と標準の Beeper MCP で扱う。`message` 出典と `get_activity_context` の `conversation` フィルターは、行動と会話を対応づける参照として残している。以下の本文のうち返信・下書き・イベントに関する記述は、当時の設計記録である。
 
 [既存の公開設計](agent-publishing-design.md)を、返信と雑用の登録に絞って具体化する。
 既存の `/mcp` に追加し、同じポートと dotnix 管理の Secure MCP Tunnel を使う。
@@ -33,22 +34,18 @@ flowchart LR
 
 ## Activity ツール
 
-| ツール                     | 用途                                               | 入力                                                                                  |
-| -------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `get_activity_context`     | 登録済みの行動、本人の判断・編集、出典を読む       | 任意の `activityIds`、`activityNumbers`、`conversation`、`states`、`cursor`、`limit`  |
-| `get_activity_audit`       | 行動の変更前後・操作主体・経路・日時を読む         | 任意の `activityId`、`beforeId`、`limit`                                              |
-| `update_activity_progress` | 判断理由・根拠を記録し、状態や返信案を部分更新する | `requestId`、`expectedRevision`、`id`、任意の `state` / `draft`、`reason`、`evidence` |
-| `publish_activities`       | 行動を新規登録、または既存行動の提案内容を更新する | `requestId`、`expectedRevision`、`activities`                                         |
+| ツール                     | 用途                                                 | 入力                                                                                             |
+| -------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `get_activity_context`     | 登録済みの行動、本人の判断・編集、出典を読む         | 任意の `activityIds`、`activityNumbers`、`conversation`、`states`、`cursor`、`limit`             |
+| `get_activity_audit`       | 行動の変更前後・操作主体・経路・日時を読む           | 任意の `activityId`、`beforeId`、`limit`                                                         |
+| `update_activity_progress` | 判断理由・根拠を記録し、状態や残り時間を部分更新する | `requestId`、`expectedRevision`、`id`、任意の `state` / `remainingMinutes`、`reason`、`evidence` |
+| `publish_activities`       | 行動を新規登録、または既存行動の提案内容を更新する   | `requestId`、`expectedRevision`、`activities`                                                    |
 
 単件のタスク作成も `activities` が1件の公開として扱う。最初から単件 CRUD と
 一括公開の両方を用意せず、返信・雑用とも同じ検証と保存処理を通す。
 ここでの公開はワークスペースへの保存であり、外部へのメッセージ送信ではない。
 
-新規登録は `activity.created`、本人の状態変更は `activity.status_changed` として
-MCP Events でも購読できる。保存と通知キューへの追加は同じトランザクションで行う。
-既定は本人の操作のみを通知し、`publish_activities` による新規登録を含める場合は
-購読の `origins` に `agent` を指定する。詳細は
-[Activity events](beeper-mcp-events.md#activity-events) を参照。
+当時は新規登録と状態変更を MCP Events で購読できたが、この仕組みは削除した。
 
 ### `get_activity_context`
 
