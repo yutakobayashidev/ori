@@ -29,9 +29,15 @@ particular working directory or a separate migration command.
 
 Research deck definitions, ordered columns and X relay connection metadata
 live in SQLite. Tables from retired features (Mastodon OAuth credentials and
-applications, legacy deck imports, Beeper caches and MCP Events) are kept so
+applications, legacy deck imports and Beeper caches) are kept so
 existing data survives migrations, but nothing reads or writes them. Saved
 Mastodon and Reddit columns stay stored and are hidden.
+
+[MCP Events](mcp-events.md) subscriptions and both delivery queues
+(`mcp_event_subscriptions`, `mcp_event_outbox`, `muse_link_outbox`) also live in
+SQLite. Subscription signing secrets are encrypted with the key in
+`TWITTER_LITE_CREDENTIAL_KEY_FILE`; back up that key file separately from the
+database.
 
 Shared task activities also live in SQLite: `activities` stores proposals,
 user overrides and execution state; `activity_revision` serializes changes;

@@ -165,8 +165,10 @@ Authentication None must be recreated or updated to OAuth; a private tunnel does
 not bypass the access-token check. Never forward a browser ID token as an MCP
 access token.
 
-Ori no longer serves MCP events (`events/list`, `events/subscribe`). Event-driven
-monitoring of chats belongs to the separate beeper-agent-bridge.
+The workspace endpoint also serves MCP Events (`events/list`,
+`events/subscribe`, `events/unsubscribe`) for activity changes, and can send the
+same events to Muse. See [MCP Events](mcp-events.md). Event-driven monitoring
+of chats belongs to the separate beeper-agent-bridge.
 
 Deployment settings and the pinned application version live in dotnix's
 `homes/nixos/UM790-Pro/twitter-lite.nix`; Pocket ID clients and API grants are

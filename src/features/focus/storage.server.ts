@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, ne } from "drizzle-orm";
+import type { ActivityReceipt } from "../activities/model";
+import { enqueueActivityEvent } from "../mcp-events/events.server";
 import type { AppDatabase } from "../storage/database.server";
 import { type activities, activityTime, focusSessions, workLogs } from "../storage/schema";
 import type { ActivityTime } from "./model";
@@ -146,4 +148,26 @@ export function endActivityFocus(activityId: string, database: AppDatabase, now:
     .onConflictDoNothing()
     .run();
   return true;
+}
+export function emitTimeChange(
+  activityId: string,
+  origin: "user" | "agent",
+  receipt: ActivityReceipt,
+  changedFields: string[],
+  database: AppDatabase,
+  now: number,
+) {
+  enqueueActivityEvent(
+    "activity.time_changed",
+    {
+      activityId,
+      origin,
+      requestId: receipt.requestId,
+      revision: receipt.revision,
+      occurredAt: receipt.receivedAt,
+      changedFields,
+    },
+    database,
+    now,
+  );
 }

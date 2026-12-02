@@ -1,0 +1,267 @@
+// @vitest-environment node
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { openDatabase, type AppDatabase } from "../storage/database.server";
+import { activityAudit, mcpEventOutbox, mcpEventSubscriptions } from "../storage/schema";
+import { createUserActivity, updateActivityUser } from "../activities/repository.server";
+import { deliverMcpEvents } from "../mcp-events/events.server";
+import { handleMcpRequest, registerResearchTools } from "./http.server";
+import { communicationLogs } from "../storage/schema";
+
+vi.mock("./oauth.server", () => ({ authorizeMcpRequest: async () => null }));
+
+const mocks = vi.hoisted(() => ({
+  database: vi.fn<() => AppDatabase>(),
+  sender: vi.fn<typeof import("../mcp-events/webhook.server").sendWebhook>(),
+}));
+vi.mock("../storage/database.server", async (original) => ({
+  ...(await original<typeof import("../storage/database.server")>()),
+  getDatabase: mocks.database,
+}));
+vi.mock("../connections/credentials.server", () => ({
+  encryptCredential: (value: string) => `encrypted:${value}`,
+  decryptCredential: (value: string) => value.slice("encrypted:".length),
+}));
+vi.mock("../mcp-events/webhook.server", async (original) => ({
+  ...(await original<typeof import("../mcp-events/webhook.server")>()),
+  sendWebhook: mocks.sender,
+}));
+let database: AppDatabase;
+beforeEach(() => {
+  vi.clearAllMocks();
+  database = openDatabase(":memory:");
+  mocks.database.mockReturnValue(database);
+  mocks.sender.mockImplementation(async (_url: string, body: string) => ({
+    status: 200,
+    body: JSON.stringify({ challenge: JSON.parse(body).challenge }),
+  }));
+});
+afterEach(() => database.$client.close());
+
+async function rpc(method: string, params: Record<string, unknown> = {}, query = "", token = "") {
+  const response = await handleMcpRequest(
+    new Request(`http://workspace.invalid/mcp${query}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": method,
+        ...(method === "tools/call" && typeof params.name === "string"
+          ? { "Mcp-Name": params.name }
+          : {}),
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method,
+        params: {
+          ...params,
+          _meta: {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+          },
+        },
+      }),
+    }),
+  );
+  return response.json();
+}
+it("exposes activity audit without the retired communication log tool", async () => {
+  const { result } = await rpc("tools/list");
+  const names = result.tools.map((tool: { name: string }) => tool.name);
+  expect(names).toContain("get_activity_audit");
+  expect(names).not.toContain("get_communication_logs");
+  const response = await rpc("tools/call", { name: "get_communication_logs", arguments: {} });
+  expect(response.error ?? response.result?.isError).toBeTruthy();
+});
+
+const subscription = {
+  name: "activity.created",
+  arguments: {},
+  delivery: {
+    mode: "webhook",
+    url: "https://callback.invalid/events",
+    secret: `whsec_${Buffer.alloc(32, 4).toString("base64")}`,
+  },
+};
+
+it("advertises events and verifies, persists, refreshes and removes a modern MCP subscription", async () => {
+  expect(await rpc("server/discover")).toMatchObject({
+    result: { capabilities: { events: {}, tools: {} } },
+  });
+  expect(await rpc("events/list")).toMatchObject({
+    result: {
+      events: [
+        { name: "activity.created", delivery: ["webhook"] },
+        { name: "activity.status_changed", delivery: ["webhook"] },
+        { name: "activity.time_changed", delivery: ["webhook"] },
+      ],
+    },
+  });
+  const created = await rpc("events/subscribe", subscription);
+  expect(created.error).toBeUndefined();
+  expect(created.result.id).toMatch(/^sub_/);
+  expect(database.select().from(mcpEventSubscriptions).all()).toHaveLength(1);
+  const refreshed = await rpc("events/subscribe", subscription);
+  expect(refreshed.result.id).toBe(created.result.id);
+  expect(mocks.sender).toHaveBeenCalledTimes(1);
+  expect(await rpc("events/unsubscribe", subscription)).toMatchObject({ result: {} });
+  expect(database.select().from(mcpEventSubscriptions).all()).toHaveLength(0);
+});
+
+it("delivers task creation and status changes to subscriptions created through HTTP", async () => {
+  const created = await rpc("events/subscribe", subscription);
+  const changed = await rpc("events/subscribe", {
+    ...subscription,
+    name: "activity.status_changed",
+    arguments: { activityIds: ["task-example"] },
+  });
+  expect(created.error).toBeUndefined();
+  expect(changed.error).toBeUndefined();
+  createUserActivity(
+    {
+      requestId: "create-example",
+      expectedRevision: 0,
+      id: "task-example",
+      title: "Review the proposal",
+      nextAction: "Read the first draft",
+      section: "focus",
+    },
+    database,
+  );
+  updateActivityUser(
+    {
+      requestId: "complete-example",
+      expectedRevision: 1,
+      id: "task-example",
+      state: "completed",
+    },
+    database,
+  );
+  mocks.sender.mockClear();
+  mocks.sender.mockResolvedValue({ status: 202, body: "" });
+  expect(await deliverMcpEvents(database)).toEqual({ attempted: 2, delivered: 2 });
+  const payloads = mocks.sender.mock.calls.map(([, body]) => JSON.parse(body));
+  expect(payloads).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        name: "activity.created",
+        data: expect.objectContaining({
+          activityId: "task-example",
+          state: "available",
+          origin: "user",
+          revision: 1,
+        }),
+      }),
+      expect.objectContaining({
+        name: "activity.status_changed",
+        data: expect.objectContaining({
+          activityId: "task-example",
+          previousState: "available",
+          state: "completed",
+          revision: 2,
+        }),
+      }),
+    ]),
+  );
+  expect(
+    database
+      .select()
+      .from(mcpEventOutbox)
+      .all()
+      .every((row) => row.deliveredAt !== null),
+  ).toBe(true);
+  expect(
+    await rpc("events/unsubscribe", {
+      ...subscription,
+      name: "activity.status_changed",
+      arguments: { activityIds: ["task-example"] },
+    }),
+  ).toMatchObject({ result: {} });
+  expect(database.select().from(mcpEventSubscriptions).all()).toHaveLength(1);
+});
+
+it("rejects retired Beeper events and unknown filters over HTTP", async () => {
+  for (const invalid of [
+    { name: "beeper.message.received", arguments: { chatIds: ["chat-example"] } },
+    { arguments: { chatIds: ["chat-example"] } },
+  ])
+    expect(await rpc("events/subscribe", { ...subscription, ...invalid })).toMatchObject({
+      error: { code: -32602 },
+    });
+  expect(database.select().from(mcpEventSubscriptions).all()).toHaveLength(0);
+  expect(mocks.sender).not.toHaveBeenCalled();
+});
+
+it("rejects callback verification failure without saving the subscription", async () => {
+  mocks.sender.mockResolvedValue({ status: 200, body: '{"challenge":"wrong"}' });
+  expect(await rpc("events/subscribe", subscription)).toMatchObject({
+    error: {
+      code: -32015,
+      data: { reason: "challenge_failed" },
+    },
+  });
+  expect(database.select().from(mcpEventSubscriptions).all()).toHaveLength(0);
+});
+
+it("does not offer workspace event subscriptions to internal research callers", async () => {
+  const registration = registerResearchTools({
+    definitions: [],
+    execute: async () => ({ ok: true }),
+  });
+  try {
+    const discovery = await rpc(
+      "server/discover",
+      {},
+      `?research=${registration.id}`,
+      registration.token,
+    );
+    expect(discovery.result.capabilities.events).toBeUndefined();
+    expect(
+      await rpc("events/list", {}, `?research=${registration.id}`, registration.token),
+    ).toMatchObject({
+      error: { code: -32601 },
+    });
+  } finally {
+    registration.dispose();
+  }
+});
+
+it("keeps activity audit without storing MCP read or write communication", async () => {
+  const proposal = {
+    id: "logged-task",
+    kind: "task",
+    title: "Visible title",
+    nextAction: "Start",
+    sources: [],
+  };
+  const args = { requestId: "logged-request", expectedRevision: 0, activities: [proposal] };
+  await rpc("tools/call", { name: "get_activity_context", arguments: {} });
+  expect(database.select().from(communicationLogs).all()).toHaveLength(0);
+  expect(await rpc("tools/call", { name: "publish_activities", arguments: args })).toMatchObject({
+    result: { isError: false },
+  });
+  await rpc("tools/call", { name: "publish_activities", arguments: args });
+  await rpc("tools/call", {
+    name: "publish_activities",
+    arguments: { ...args, requestId: "stale" },
+  });
+  await rpc("tools/call", { name: "get_activity_context", arguments: {} });
+  expect(database.select().from(communicationLogs).all()).toHaveLength(0);
+  expect(database.select().from(activityAudit).all()).toHaveLength(1);
+});
+
+it("does not store subscription or callback communication", async () => {
+  const created = await rpc("events/subscribe", subscription);
+  expect(created.error).toBeUndefined();
+  await rpc("events/unsubscribe", subscription);
+  expect(database.select().from(communicationLogs).all()).toHaveLength(0);
+});
+
+it("rejects invalid verification without storing callback communication", async () => {
+  mocks.sender.mockResolvedValue({ status: 200, body: JSON.stringify({ challenge: "wrong" }) });
+  const result = await rpc("events/subscribe", subscription);
+  expect(result.error).toBeDefined();
+  expect(database.select().from(communicationLogs).all()).toHaveLength(0);
+});

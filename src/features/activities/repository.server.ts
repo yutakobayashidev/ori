@@ -5,11 +5,14 @@ import {
   ensureActivityTime,
   endActivityFocus,
   setRemaining,
+  emitTimeChange,
 } from "../focus/storage.server";
 import { activityTime } from "../storage/schema";
 import { createHash } from "node:crypto";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { ActivityEventName } from "../mcp-events/activity-events";
+import { enqueueActivityEvent } from "../mcp-events/events.server";
 import { getDatabase, type AppDatabase } from "../storage/database.server";
 import {
   activities,
@@ -30,6 +33,7 @@ import {
   type ActivityContext,
   type ActivityErrorCode,
   type ActivityReceipt,
+  type ActivityState,
 } from "./model";
 
 export class ActivityPersistenceError extends Error {
@@ -231,6 +235,34 @@ export function recordActivityRead(id: string, database = getDatabase()) {
   if (changed) notifyActivities();
   return changed;
 }
+export function enqueueEvent(
+  name: ActivityEventName,
+  row: typeof activities.$inferSelect,
+  origin: "user" | "agent",
+  receipt: ActivityReceipt,
+  database: AppDatabase,
+  now: number,
+  previousState?: ActivityState,
+) {
+  const { effective } = activity(row, database, now);
+  enqueueActivityEvent(
+    name,
+    {
+      activityId: row.id,
+      kind: effective.kind,
+      title: effective.title,
+      nextAction: effective.nextAction,
+      state: row.userState,
+      ...(previousState === undefined ? {} : { previousState }),
+      origin,
+      requestId: receipt.requestId,
+      revision: receipt.revision,
+      occurredAt: receipt.receivedAt,
+    },
+    database,
+    now,
+  );
+}
 export function writeActivity<T extends { requestId: string; expectedRevision: number }>(
   operation: string,
   input: T,
@@ -308,7 +340,7 @@ export function publishActivities(input: unknown, database = getDatabase()): Act
     "publish",
     parsed,
     parsed.activities.map((proposal) => proposal.id),
-    (_receipt, now) => {
+    (receipt, now) => {
       for (const proposal of parsed.activities) {
         const existing = database
           .select()
@@ -341,7 +373,30 @@ export function publishActivities(input: unknown, database = getDatabase()): Act
             .set({ estimateUpdatedAt: now })
             .where(eq(activityTime.activityId, proposal.id))
             .run();
+          if (existing?.userOverrides.estimatedMinutes === undefined)
+            emitTimeChange(proposal.id, "agent", receipt, ["estimatedMinutes"], database, now);
         }
+        if (!existing)
+          enqueueEvent(
+            "activity.created",
+            {
+              id: proposal.id,
+              number,
+              origin: "agent",
+              readAt: null,
+              completedAt: null,
+              proposal,
+              userState: "available",
+              userOverrides: {},
+              assessment: null,
+              createdAt: now,
+              updatedAt: now,
+            },
+            "agent",
+            receipt,
+            database,
+            now,
+          );
       }
     },
     database,
@@ -357,7 +412,7 @@ export function updateActivityUser(
     origin === "user" ? "user" : "agent-decision",
     parsed,
     [parsed.id],
-    (_receipt, now) => {
+    (receipt, now) => {
       const existing = database.select().from(activities).where(eq(activities.id, parsed.id)).get();
       if (!existing) fail("invalid-input", "This activity does not exist.");
       if (
@@ -394,10 +449,15 @@ export function updateActivityUser(
         })
         .where(eq(activities.id, parsed.id))
         .run();
-      if (!["available", "inProgress"].includes(updated.userState))
-        endActivityFocus(parsed.id, database, now);
+      const timeFields: string[] = [];
+      if (
+        !["available", "inProgress"].includes(updated.userState) &&
+        endActivityFocus(parsed.id, database, now)
+      )
+        timeFields.push("actualSeconds");
       if (parsed.overrides?.remainingMinutes !== undefined) {
         setRemaining(existing, parsed.overrides.remainingMinutes, undefined, "user", database, now);
+        timeFields.push("remainingMinutes");
       }
       if (
         parsed.resetOverrides?.includes("remainingMinutes") &&
@@ -409,6 +469,7 @@ export function updateActivityUser(
           .set({ remainingOverride: null })
           .where(eq(activityTime.activityId, parsed.id))
           .run();
+        timeFields.push("remainingMinutes");
       }
       if (
         (parsed.overrides?.estimatedMinutes !== undefined &&
@@ -422,7 +483,19 @@ export function updateActivityUser(
           .set({ userEstimateUpdatedAt: now })
           .where(eq(activityTime.activityId, parsed.id))
           .run();
+        timeFields.push("estimatedMinutes");
       }
+      if (timeFields.length) emitTimeChange(parsed.id, origin, receipt, timeFields, database, now);
+      if (updated.userState !== existing.userState)
+        enqueueEvent(
+          "activity.status_changed",
+          updated,
+          origin,
+          receipt,
+          database,
+          now,
+          existing.userState,
+        );
     },
     database,
   );
@@ -434,7 +507,7 @@ export function createUserActivity(input: unknown, database = getDatabase()): Ac
     "user-create",
     parsed,
     [parsed.id],
-    (_receipt, now) => insertUserActivity(parsed, now, database),
+    (receipt, now) => insertUserActivity(parsed, receipt, now, database),
     database,
   );
 }
@@ -444,14 +517,15 @@ export function createUserActivities(input: unknown, database = getDatabase()): 
     "user-create-batch",
     parsed,
     parsed.activities.map((task) => task.id),
-    (_receipt, now) => {
-      for (const task of parsed.activities) insertUserActivity(task, now, database);
+    (receipt, now) => {
+      for (const task of parsed.activities) insertUserActivity(task, receipt, now, database);
     },
     database,
   );
 }
 function insertUserActivity(
   task: z.infer<typeof createHomeActivitiesInput>["activities"][number],
+  receipt: ActivityReceipt,
   now: number,
   database: AppDatabase,
 ) {
@@ -480,6 +554,7 @@ function insertUserActivity(
     updatedAt: now,
   };
   database.insert(activities).values(row).run();
+  enqueueEvent("activity.created", row, "user", receipt, database, now);
 }
 
 /** Save the agent's contextual assessment; evidence is reported context, not delivery proof. */
@@ -518,11 +593,32 @@ export function updateActivityProgress(input: unknown, database = getDatabase())
         })
         .where(eq(activities.id, parsed.id))
         .run();
-      if (!["available", "inProgress"].includes(updated.userState))
-        endActivityFocus(parsed.id, database, now);
+      const timeFields: string[] = [];
+      if (
+        !["available", "inProgress"].includes(updated.userState) &&
+        endActivityFocus(parsed.id, database, now)
+      )
+        timeFields.push("actualSeconds");
       if (parsed.remainingMinutes !== undefined) {
         setRemaining(existing, parsed.remainingMinutes, parsed.reason, "agent", database, now);
+        const record = database
+          .select()
+          .from(activityTime)
+          .where(eq(activityTime.activityId, parsed.id))
+          .get();
+        if (!record?.remainingOverride) timeFields.push("remainingMinutes");
       }
+      if (timeFields.length) emitTimeChange(parsed.id, "agent", receipt, timeFields, database, now);
+      if (updated.userState !== existing.userState)
+        enqueueEvent(
+          "activity.status_changed",
+          updated,
+          "agent",
+          receipt,
+          database,
+          now,
+          existing.userState,
+        );
     },
     database,
   );

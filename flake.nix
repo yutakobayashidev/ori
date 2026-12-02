@@ -114,8 +114,6 @@
         let cfg = config.services.twitter-lite;
         in {
           imports = [
-            (lib.mkRemovedOptionModule [ "services" "twitter-lite" "credentialKeyFile" ]
-              "Mastodon connections were removed; the credential key is no longer used.")
             (lib.mkRemovedOptionModule [ "services" "twitter-lite" "mastodonOrigins" ]
               "Mastodon reading was removed; use Noren instead.")
           ];
@@ -147,6 +145,42 @@
               description = "Tailscale login allowed to access this personal workspace.";
             };
 
+            credentialKeyFile = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              example = "/var/lib/secrets/twitter-lite-key";
+              description = "Runtime file containing the base64-encoded 32-byte key that encrypts MCP Events signing secrets. Required for MCP Events subscriptions. Never put this key in the Nix store.";
+            };
+
+            mcpWebhookTailnetDestinations = lib.mkOption {
+              type = lib.types.attrsOf (lib.types.listOf lib.types.nonEmptyStr);
+              default = { };
+              example = { "https://receiver.example.ts.net" = [ "100.100.10.20" ]; };
+              description = "Exact HTTPS origins of trusted MCP Events receivers on the tailnet, each with its allowed Tailscale IP addresses.";
+            };
+
+            museLink = {
+              url = lib.mkOption {
+                type = lib.types.nullOr lib.types.nonEmptyStr;
+                default = null;
+                example = "http://127.0.0.1:8788/v1/messages";
+                description = "muse-link endpoint that receives user-origin activity events. Muse delivery is on when this and tokenFile are set.";
+              };
+
+              tokenFile = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+                example = "/var/lib/secrets/muse-link-token";
+                description = "Runtime file containing the muse-link bearer token. Never put this token in the Nix store.";
+              };
+
+              promptFile = lib.mkOption {
+                type = lib.types.nullOr lib.types.path;
+                default = null;
+                description = "File with the prompt placed before each event sent to Muse. The built-in prompt is used when unset.";
+              };
+            };
+
             port = lib.mkOption {
               type = lib.types.port;
               default = 3000;
@@ -166,12 +200,28 @@
                 TWITTER_LITE_ORIGIN = cfg.publicOrigin;
                 TWITTER_LITE_ALLOWED_LOGIN = cfg.allowedLogin;
                 TWITTER_LITE_DB_PATH = "/var/lib/twitter-lite/workspace.sqlite";
+              } // lib.optionalAttrs (cfg.credentialKeyFile != null) {
+                TWITTER_LITE_CREDENTIAL_KEY_FILE = "%d/credential-key";
+              } // lib.optionalAttrs (cfg.mcpWebhookTailnetDestinations != { }) {
+                WORKSPACE_MCP_WEBHOOK_TAILNET_DESTINATIONS =
+                  builtins.toJSON cfg.mcpWebhookTailnetDestinations;
+              } // lib.optionalAttrs (cfg.museLink.url != null) {
+                WORKSPACE_MUSE_LINK_URL = cfg.museLink.url;
+              } // lib.optionalAttrs (cfg.museLink.tokenFile != null) {
+                WORKSPACE_MUSE_LINK_TOKEN_FILE = "%d/muse-link-token";
+              } // lib.optionalAttrs (cfg.museLink.promptFile != null) {
+                WORKSPACE_MUSE_LINK_PROMPT_FILE = toString cfg.museLink.promptFile;
               };
               serviceConfig = {
                 DynamicUser = true;
                 StateDirectory = "twitter-lite";
                 StateDirectoryMode = "0700";
                 UMask = "0077";
+                LoadCredential =
+                  lib.optional (cfg.credentialKeyFile != null)
+                    "credential-key:${cfg.credentialKeyFile}"
+                  ++ lib.optional (cfg.museLink.tokenFile != null)
+                    "muse-link-token:${cfg.museLink.tokenFile}";
                 ExecStart = lib.getExe cfg.package;
                 Restart = "on-failure";
               };

@@ -27,7 +27,7 @@ flake は Nix パッケージ `twitter-lite` と NixOS モジュール `services
 
 ## MCP で接続する
 
-AI クライアントからは HTTP MCP の `/mcp` でタスクを読み書きできます。ツール・認証・アクセス境界は [HTTP MCP](docs/http-mcp.md) を参照してください。
+AI クライアントからは HTTP MCP の `/mcp` でタスクを読み書きできます。ツール・認証・アクセス境界は [HTTP MCP](docs/http-mcp.md) を参照してください。タスクの作成・状態変更・時間の変更は、MCP Events の署名付き Webhook と muse-link 経由の Muse へ通知できます。イベントの内容と環境変数は [MCP Events](docs/mcp-events.md) を参照してください。
 
 **安全上の前提:** Ori の `/mcp` はブラウザの owner ログインを迂回します。信頼できる単一 owner の private な接続に限定し、公開インターネットへ匿名公開しないでください。鍵・会話 ID・住所・個人用 URL は公開設定に入れません。
 

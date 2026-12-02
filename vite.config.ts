@@ -9,7 +9,12 @@ export default defineConfig({
   plugins: [
     mcpApp(),
     tailwindcss(),
-    nitro({ plugins: ["./src/features/observability/nitro-plugin.ts"] }),
+    nitro({
+      plugins: [
+        "./src/features/observability/nitro-plugin.ts",
+        "./src/features/mcp-events/nitro-plugin.ts",
+      ],
+    }),
     tanstackStart(),
     viteReact(),
   ],

@@ -12,6 +12,7 @@
     "src/features/mcp-app/main.tsx",
     // Registered by path in the Nitro plugin list in vite.config.ts.
     "src/features/observability/nitro-plugin.ts",
+    "src/features/mcp-events/nitro-plugin.ts",
   ],
   "ignoreFindings": ["e2e/generated/**"],
   "ignoreExports": [
@@ -41,6 +42,11 @@
     {
       // Members are consumed through base.extend() in activity-fixtures.ts by the integration tests.
       "files": ["e2e/models/ActivitiesPage.ts"],
+      "rules": { "unused-class-members": "off" },
+    },
+    {
+      // CallbackEndpointError.code is asserted structurally with toMatchObject() in events.test.ts.
+      "files": ["src/features/mcp-events/webhook.server.ts"],
       "rules": { "unused-class-members": "off" },
     },
   ],

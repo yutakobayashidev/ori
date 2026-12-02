@@ -498,10 +498,13 @@ owner-facing browser operations, not autonomous agent tools.
 See the [Activity MCP contract](activity-mcp-design.md) for inputs and examples.
 An OpenAI Secure MCP Tunnel client can forward to this private endpoint.
 
-Ori does not read or send chat messages and does not deliver MCP events. Agents
-watching Beeper use the separate beeper-agent-bridge and reply through the
-standard Beeper MCP; they can still record tasks here with
-`publish_activities`.
+Ori delivers activity events (`activity.created`, `activity.status_changed`,
+`activity.time_changed`) to MCP Events subscribers and, when configured, to Muse
+through muse-link. The server process sends them; see [MCP Events](mcp-events.md).
+
+Ori does not read or send chat messages. Agents watching Beeper use the separate
+beeper-agent-bridge and reply through the standard Beeper MCP; they can still
+record tasks here with `publish_activities`.
 
 ChatGPT/MCP Apps can render research decks, post feeds and activities inside
 the conversation. These views reuse the web app's React columns, cards,
@@ -586,8 +589,10 @@ The service listens on `127.0.0.1:3000`. Set
 `services.twitter-lite.port` to change the port; the host remains loopback.
 The module reserves `/var/lib/twitter-lite` with mode 0700 for persistent state.
 `relayBaseUrl` points Research at the X relay; profiles are selected in column
-definitions, not service options. The removed `credentialKeyFile` and
-`mastodonOrigins` options now fail evaluation with a removal message.
+definitions, not service options. `credentialKeyFile`,
+`mcpWebhookTailnetDestinations` and `museLink.{url,tokenFile,promptFile}`
+configure [MCP Events](mcp-events.md#configuration). The removed
+`mastodonOrigins` option fails evaluation with a removal message.
 The package can also be built directly with `nix build`.
 
 ## Reliability
