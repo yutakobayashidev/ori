@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { ActivityMarkdown } from "./activity-markdown";
 
 it("renders nested bullet and numbered steps as lists while preserving paragraphs", () => {

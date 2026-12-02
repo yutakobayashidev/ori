@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vite-plus/test";
 import { openDatabase, type AppDatabase } from "../storage/database.server";
 import { publishActivities } from "../activities/repository.server";
 import { getDayPlan, updateDayPlan } from "./repository.server";

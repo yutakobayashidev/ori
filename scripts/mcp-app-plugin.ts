@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { build, type Plugin } from "vite";
+import { build, type Plugin } from "vite-plus";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
 // A separate client build keeps TanStack Start/Nitro and the MCP server SDK out

@@ -22,12 +22,12 @@
             inherit (finalAttrs) pname version src;
             pnpm = pkgs.pnpm_11;
             fetcherVersion = 4;
-            hash = "sha256-/8qysiT59zmN1g1Xo/pkmjCP/Jtn3NdFuIQPK/NWBmo=";
+            hash = "sha256-57NtfEsmjRNZ7LJQoDtAsr419f6B9Fa1GF/fanNSyUQ=";
           };
 
           nativeBuildInputs = with pkgs; [
             makeWrapper
-            nodejs_22
+            nodejs_24
             pnpm_11
             pnpmConfigHook
           ];
@@ -42,9 +42,9 @@
             runHook preInstall
             mkdir -p $out/lib/twitter-lite
             cp -r .output/. $out/lib/twitter-lite/
-            makeWrapper ${nixpkgs.lib.getExe pkgs.nodejs_22} $out/bin/twitter-lite \
+            makeWrapper ${nixpkgs.lib.getExe pkgs.nodejs_24} $out/bin/twitter-lite \
               --add-flags "$out/lib/twitter-lite/server/index.mjs"
-            makeWrapper ${nixpkgs.lib.getExe pkgs.nodejs_22} $out/bin/twitter-lite-backup \
+            makeWrapper ${nixpkgs.lib.getExe pkgs.nodejs_24} $out/bin/twitter-lite-backup \
               --add-flags "$out/lib/twitter-lite/server/tools/backup-database.js"
             runHook postInstall
           '';
@@ -93,13 +93,18 @@
             skills = { };
           };
           bundle = agentLib.mkBundle { inherit pkgs selection; };
+          # pnpm comes from Corepack, at the version package.json pins.
+          corepackShims = pkgs.runCommand "corepack-shims" { nativeBuildInputs = [ pkgs.nodejs_24 ]; } ''
+            mkdir -p $out/bin
+            corepack enable --install-directory $out/bin
+          '';
           localTargets = builtins.mapAttrs (_: target:
             target // {
               enable = true;
             }) agentLib.defaultLocalTargets;
         in {
           default = pkgs.mkShell {
-            packages = with pkgs; [ nodejs_22 pnpm chromium elixir openssl ];
+            packages = with pkgs; [ nodejs_24 corepackShims chromium elixir openssl ];
             shellHook = agentLib.mkShellHook {
               inherit pkgs bundle;
               targets = localTargets;

@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { expect, it, vi } from "vite-plus/test";
 import type { ColumnRegistry } from "../decks/column-tools";
 import type { DeckColumn, DeckView, Workspace } from "../decks/model";
 import type { ResearchCitation } from "./model";

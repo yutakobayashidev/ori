@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createServer } from "node:http";
-import { assert, expect, it, vi } from "vitest";
+import { assert, expect, it, vi } from "vite-plus/test";
 import { handleMcpRequest } from "../mcp/http.server";
 import { executeCodexResearch } from "./codex-provider.server";
 

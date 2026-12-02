@@ -1,5 +1,5 @@
 import { act, render } from "@testing-library/react";
-import { afterEach, beforeEach, assert, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, assert, expect, it, vi } from "vite-plus/test";
 import { FeedPagination } from "./feed-pagination";
 
 const observers: Observer[] = [];

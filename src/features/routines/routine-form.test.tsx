@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { RoutineForm, type RoutineValues } from "./routine-form";
 import type { RoutineDraft, RoutineField } from "./routine-model";
 const numberField = (id: string, label: string): RoutineField => ({

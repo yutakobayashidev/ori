@@ -12,7 +12,6 @@ concurrency:
 permissions: {}
 
 jobs:
-  # Runs in the flake's dev shell, the same environment as local development.
   node:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -22,17 +21,12 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - name: Install Nix
-        uses: nixbuild/nix-quick-install-action@v36
-        with:
-          github_access_token: ${{ github.token }}
-          nix_conf: |
-            access-tokens = github.com=${{ github.token }}
-      - run: nix develop -c pnpm install --frozen-lockfile
-      - run: nix develop -c pnpm typecheck
-      - run: nix develop -c pnpm lint
-      - run: nix develop -c pnpm check:cycles
-      - run: nix develop -c pnpm test
+      - uses: $/.github/actions/setup-node
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm fmt:check
+      - run: pnpm check:cycles
+      - run: pnpm test
 
   gha-lint:
     permissions:

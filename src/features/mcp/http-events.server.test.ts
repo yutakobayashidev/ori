@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { openDatabase, type AppDatabase } from "../storage/database.server";
 import { activityAudit, mcpEventOutbox, mcpEventSubscriptions } from "../storage/schema";
 import { createUserActivity, updateActivityUser } from "../activities/repository.server";

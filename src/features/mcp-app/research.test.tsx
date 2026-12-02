@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { expect, it, vi } from "vite-plus/test";
 import type { DeckColumn } from "#/features/decks/model";
 import type { ResearchPost } from "#/features/platforms/types";
 import { Research } from "./research";

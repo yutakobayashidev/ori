@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vite-plus/test";
 import { type AppDatabase, openDatabase } from "../storage/database.server";
 import { connectionCredentials, connections, deckColumns } from "../storage/schema";
 import type { SavedDeckDefinition } from "./persistence-model";

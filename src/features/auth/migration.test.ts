@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { openDatabase } from "../storage/database.server";
 import { migrations } from "../storage/migrations.generated";
 import { getSession } from "./auth.server";

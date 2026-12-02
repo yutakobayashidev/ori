@@ -3,7 +3,7 @@ import { createServer, type Socket } from "node:net";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { readAgentRow, focusAgent, createDashboardFeed, agentEvents } from "./service.server";
 import { herdrRequest, subscribeHerdr, type CoreUpdate } from "./socket.server";
 import { applyCoreUpdate } from "./events";

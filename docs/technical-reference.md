@@ -224,7 +224,7 @@ nix develop -c env TWITTER_LITE_E2E_PRODUCTION=1 pnpm test:e2e e2e/integrations/
 
 ## Requirements and setup
 
-Use Nix, or Node.js `>=22.12.0` with pnpm `11.9.0`. The committed `.npmrc`
+Use Nix, or Node.js `>=24` with pnpm `11.17.0` (`npm run setup` enables it through Corepack). The committed `.npmrc`
 routes the `@yuta` scope to the public Gitea Packages registry.
 
 ```bash
@@ -257,8 +257,8 @@ nix develop -c pnpm dev
 nix develop -c pnpm dev:tailscale
 nix develop -c pnpm generate:e2e-openapi
 nix develop -c pnpm lint
-nix develop -c pnpm format
-nix develop -c pnpm format:check
+nix develop -c pnpm fmt
+nix develop -c pnpm fmt:check
 nix develop -c pnpm typecheck
 nix develop -c pnpm check:code
 nix develop -c pnpm check:cycles
@@ -440,16 +440,18 @@ utilities; there are no feature stylesheets. Named pixel spacing tokens preserve
 the compact layouts alongside the existing rem scale. Tests use accessible
 roles and explicit data attributes rather than styling classes.
 
-`pnpm lint` runs Oxlint with type-aware linting and TypeScript checking through
-`oxlint-tsgolint`, including the
-[@shadcn/lint](https://github.com/shadcn-ui/lint) UI checks. The
-`shadcn/no-raw-colors` rule in `.oxlintrc.json` requires theme colors in JSX and
+[Vite+](https://viteplus.dev) (`vp`) is the toolchain; its lint, format, test and
+staged-file settings are in `vite.config.ts`. `pnpm lint` runs Oxlint with
+type-aware linting and TypeScript checking, including the
+[@shadcn/lint](https://github.com/shadcn-ui/lint) UI checks, and `pnpm typecheck`
+runs the type check alone. The
+`shadcn/no-raw-colors` rule in the `lint` block requires theme colors in JSX and
 class helpers, including shared UI components. Layout values remain available
 for the sidebar and deck. Component contracts allow only the required shared-component treatments; Next.js-specific rules are omitted because this app uses TanStack Start.
-`pnpm format` formats files with Oxfmt defaults, and
-`pnpm format:check` checks formatting without changing files. Knip checks application usage while retaining the public exports
+`pnpm fmt` formats files with Oxfmt defaults, and
+`pnpm fmt:check` checks formatting without changing files. Knip checks application usage while retaining the public exports
 of registry components for composition. Additional design rules can be configured
-in `.oxlintrc.json`;
+in the `lint` block;
 see the [available rules](https://github.com/shadcn-ui/lint#rules).
 
 The database and OpenAPI generators format their output with Oxfmt. TanStack

@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { TwitterClient } from "@yuta/bird";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 describe.runIf(process.env.TWITTER_LITE_LIVE === "1")("configured relay", () => {
   it("performs one read-only Top search", async () => {

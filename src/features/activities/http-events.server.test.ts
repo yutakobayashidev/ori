@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, assert, expect, it, vi } from "vitest";
+import { afterEach, assert, expect, it, vi } from "vite-plus/test";
 import { activityEvents } from "./http-events.server";
 
 afterEach(() => vi.useRealTimers());

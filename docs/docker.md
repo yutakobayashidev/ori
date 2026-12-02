@@ -132,4 +132,4 @@ docker compose build web
 nix develop -c pnpm test:docker
 ```
 
-Alternatively, run `node scripts/docker-smoke.mjs` with Node.js 22 or newer.
+Alternatively, run `node scripts/docker-smoke.mjs` with Node.js 24 or newer.

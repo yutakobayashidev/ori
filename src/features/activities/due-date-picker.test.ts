@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { dateShortcuts } from "./due-date-picker";
 
 it("keeps This week on the current Sunday and leaves Anytime unset", () => {

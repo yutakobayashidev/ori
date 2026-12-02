@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vite-plus/test";
 import type { ActivityAuditEntry, ActivityAuditSnapshot } from "./audit-model";
 import type { ActivityHistoryTransport } from "./history-client";
 import { ActivityHistory, HistoryPanel } from "./activity-history";

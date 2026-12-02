@@ -1,7 +1,7 @@
 import { act, renderHook as renderTestingHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vite-plus/test";
 import type { SavedDeck } from "./persistence-model";
 import { useDeck } from "./use-deck";
 

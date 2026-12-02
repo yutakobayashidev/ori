@@ -1,7 +1,7 @@
 import { createChat } from "@shadcn/helpers/ai-sdk";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { readUIMessageStream } from "ai";
-import { expect, it, vi } from "vitest";
+import { expect, it, vi } from "vite-plus/test";
 import { ResearchMarkdown } from "./research-markdown";
 
 it("renders structured GFM while keeping headings below the chat heading", () => {

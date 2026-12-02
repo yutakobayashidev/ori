@@ -8,7 +8,7 @@ const relayPort = 6911;
 const appCommand =
   process.env.TWITTER_LITE_E2E_PRODUCTION === "1"
     ? `HOST=127.0.0.1 PORT=${appPort} node .output/server/index.mjs`
-    : `pnpm exec vite dev --host 127.0.0.1 --port ${appPort} --strictPort`;
+    : `pnpm exec vp dev --host 127.0.0.1 --port ${appPort} --strictPort`;
 const chromiumExecutable = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 const databasePath =
   process.env.TWITTER_LITE_E2E_DB_PATH ??

@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 import { canSaveRoutine, type RoutineBuilderReply } from "./routine-builder";
 import { buildRoutineReply } from "./routine-builder.server";

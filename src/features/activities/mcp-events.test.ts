@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { subscribeMcpEvent } from "../mcp-events/events.server";
 import { openDatabase, type AppDatabase } from "../storage/database.server";
 import { mcpEventOutbox } from "../storage/schema";

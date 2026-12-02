@@ -2,7 +2,7 @@ import { randomBytes, createHmac } from "node:crypto";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { openDatabase, type AppDatabase } from "../storage/database.server";
 import { communicationLogs } from "../storage/schema";
 import { mcpEventOutbox, mcpEventSubscriptions } from "../storage/schema";

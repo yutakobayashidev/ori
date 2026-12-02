@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { assert, expect, it, vi } from "vitest";
+import { assert, expect, it, vi } from "vite-plus/test";
 import type { Connection } from "../connections/model";
 import type { Deck } from "../decks/model";
 import type { ResearchPost } from "../platforms/types";

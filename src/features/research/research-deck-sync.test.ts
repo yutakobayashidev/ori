@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { expect, it, vi } from "vite-plus/test";
 import type { Deck, Workspace } from "../decks/model";
 import { syncResearchDeck } from "./research-deck-sync";
 

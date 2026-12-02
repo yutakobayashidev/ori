@@ -3,6 +3,7 @@
 /.*/skills/
 .env*
 !.env.example
+!.envrc
 .output/
 .tanstack/
 .fallow/
@@ -14,3 +15,6 @@ test-results/
 *.setup-token
 runtime/_build/
 runtime/deps/
+.direnv/
+*.tsbuildinfo
+.vitest/

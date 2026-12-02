@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
-import { assert, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { assert, afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Deck } from "../decks/model";
 import { type AppDatabase, openDatabase } from "../storage/database.server";
 import { migrations } from "../storage/migrations.generated";

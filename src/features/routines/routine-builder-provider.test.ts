@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 import { generateRoutineDraft } from "./routine-builder-provider.server";
 import { runtimeRequest } from "../execution/runtime-client.server";
 

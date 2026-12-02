@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { projectRoutineMeasurements } from "./routine-measurements";
 import { at, measurementRoutine, measurementHistory } from "./routine-measurements.fixtures";
 

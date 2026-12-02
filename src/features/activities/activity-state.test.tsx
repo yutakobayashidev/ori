@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { ActivityFeedback } from "./activity-controls";
 import { ActivityStateProvider, useActivities } from "./activity-state";
 import { HistoryPanel } from "./activity-history";

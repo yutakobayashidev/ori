@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { FocusClock } from "./focus-clock";
 it("keeps a quiet, numeric timer at zero without announcing completion", () => {
   render(<FocusClock remainingSeconds={-25} budgetSeconds={900} paused={false} />);

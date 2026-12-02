@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { eq } from "drizzle-orm";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { type AppDatabase, openDatabase } from "../storage/database.server";
 import { connectionCredentials, connections } from "../storage/schema";
 import { listConnections, requireTwitterConnection } from "./repository.server";
