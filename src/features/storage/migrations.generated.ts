@@ -161,4 +161,13 @@ export const migrations = [
     folderMillis: 1793978180811,
     hash: "8f6d48e23b3019dd9118fb58d39e8c3ea6cee838f82710abde6a4d3cfc097692",
   },
+  {
+    sql: [
+      "CREATE TABLE `muse_link_outbox` (\n\t`event_id` text PRIMARY KEY NOT NULL,\n\t`body` text NOT NULL,\n\t`attempts` integer DEFAULT 0 NOT NULL,\n\t`next_attempt_at` integer NOT NULL,\n\t`created_at` integer NOT NULL,\n\t`delivered_at` integer,\n\t`failed_at` integer,\n\t`last_error` text\n);\n",
+      "\nCREATE INDEX `muse_link_outbox_due` ON `muse_link_outbox` (`next_attempt_at`);",
+    ],
+    bps: true,
+    folderMillis: 1796188747176,
+    hash: "3e528e75790c15a3fa1f735c8aea3b3231d5b91df1ae9a5578c3eb301c0e823f",
+  },
 ];

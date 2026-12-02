@@ -206,6 +206,57 @@ it("calculates gentle default budgets and never negative remaining time", () => 
   const s = session();
   expect(sessionActiveSeconds(s, s.startedAt - 1000)).toBe(0);
 });
+it("emits one time event for finalization plus remaining update and none for ticks or hidden AI estimates", () => {
+  db.$client
+    .prepare(
+      "INSERT INTO mcp_event_subscriptions (id,owner,name,arguments_json,callback_url,secret_ciphertext,verified_at,expires_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+    )
+    .run(
+      "time",
+      "private-workspace",
+      "activity.time_changed",
+      JSON.stringify({ origins: ["user", "agent"] }),
+      "https://example.invalid/events",
+      "unused",
+      Date.now(),
+      Date.now() + 86400000,
+      Date.now(),
+      Date.now(),
+    );
+  startFocus({ ...input(), activityId: "task" }, db);
+  vi.advanceTimersByTime(10000);
+  expect(db.$client.prepare("SELECT count(*) AS n FROM mcp_event_outbox").get()).toEqual({ n: 0 });
+  const finish = {
+    ...input(),
+    id: "task",
+    state: "completed",
+    remainingMinutes: 0,
+    reason: "Finished externally",
+    evidence,
+  };
+  updateActivityProgress(finish, db);
+  updateActivityProgress(finish, db);
+  const rows = db.$client.prepare("SELECT body FROM mcp_event_outbox").all() as { body: string }[];
+  expect(rows).toHaveLength(1);
+  expect(JSON.parse(rows[0]?.body ?? "{}").data.changedFields).toEqual([
+    "actualSeconds",
+    "remainingMinutes",
+  ]);
+  updateActivityUser(
+    { ...input(), id: "task", overrides: { estimatedMinutes: 20, remainingMinutes: 5 } },
+    db,
+  );
+  const count = db.$client.prepare("SELECT count(*) AS n FROM mcp_event_outbox").get();
+  progress(10);
+  publishActivities(
+    {
+      ...input(),
+      activities: [{ ...task, timeEstimate: { estimatedMinutes: 60, reason: "Changed scope" } }],
+    },
+    db,
+  );
+  expect(db.$client.prepare("SELECT count(*) AS n FROM mcp_event_outbox").get()).toEqual(count);
+});
 it("keeps a pre-estimate log correction ratio when zeroed and restored", () => {
   saveWorkLog(
     {

@@ -220,8 +220,7 @@ export const communicationLogs = sqliteTable(
   (table) => [index("communication_logs_time").on(table.occurredAt)],
 );
 
-// Retired MCP Events and Beeper tables. Their definitions stay so future migrations keep
-// archived data; nothing reads or writes them at runtime.
+// Subscriptions can still hold rows for retired Beeper events; delivery expires them.
 export const mcpEventSubscriptions = sqliteTable("mcp_event_subscriptions", {
   id: text("id").primaryKey(),
   owner: text("owner").notNull(),
@@ -258,6 +257,25 @@ export const mcpEventOutbox = sqliteTable(
   ],
 );
 
+// Activity events queued for muse-link. The body is the event JSON; the prompt, URL and token
+// are read at send time and never stored.
+export const museLinkOutbox = sqliteTable(
+  "muse_link_outbox",
+  {
+    eventId: text("event_id").primaryKey(),
+    body: text("body").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: integer("next_attempt_at").notNull(),
+    createdAt: integer("created_at").notNull(),
+    deliveredAt: integer("delivered_at"),
+    failedAt: integer("failed_at"),
+    lastError: text("last_error"),
+  },
+  (table) => [index("muse_link_outbox_due").on(table.nextAttemptAt)],
+);
+
+// Retired Beeper tables. Their definitions stay so future migrations keep archived data;
+// nothing reads or writes them at runtime.
 export const beeperChatCheckpoints = sqliteTable(
   "beeper_chat_checkpoints",
   {

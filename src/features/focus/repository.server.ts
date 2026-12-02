@@ -4,6 +4,7 @@ import type { z } from "zod";
 import {
   ActivityPersistenceError,
   activityRevisionNumber,
+  enqueueEvent,
   writeActivity,
 } from "../activities/repository.server";
 import { getDatabase, type AppDatabase } from "../storage/database.server";
@@ -16,7 +17,13 @@ import {
   startFocusInput,
   type FocusContext,
 } from "./model";
-import { captureInitial, currentFocus, endActivityFocus, readActivityTime } from "./storage.server";
+import {
+  captureInitial,
+  currentFocus,
+  emitTimeChange,
+  endActivityFocus,
+  readActivityTime,
+} from "./storage.server";
 import { defaultFocusBudget, sessionActiveSeconds } from "./time";
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
@@ -50,7 +57,7 @@ export function startFocus(input: unknown, database = getDatabase()) {
     "start-focus",
     parsed,
     [parsed.activityId],
-    (_receipt, now) => {
+    (receipt, now) => {
       const row = getActivity(parsed.activityId, database);
       if (!["available", "inProgress"].includes(row.userState))
         conflict("Review this activity's state before starting focus.");
@@ -59,6 +66,7 @@ export function startFocus(input: unknown, database = getDatabase()) {
         conflict("Another focus session is unfinished. End it before starting.");
       if (previous) {
         endActivityFocus(previous.activityId, database, now);
+        emitTimeChange(previous.activityId, "user", receipt, ["actualSeconds"], database, now);
       }
       captureInitial(row, database);
       const budgetSeconds =
@@ -83,6 +91,15 @@ export function startFocus(input: unknown, database = getDatabase()) {
           .set({ userState: "inProgress", updatedAt: now, assessment: null })
           .where(eq(activities.id, row.id))
           .run();
+        enqueueEvent(
+          "activity.status_changed",
+          { ...row, userState: "inProgress" },
+          "user",
+          receipt,
+          database,
+          now,
+          row.userState,
+        );
       }
     },
     database,
@@ -133,6 +150,7 @@ export function changeFocus(input: unknown, database = getDatabase()) {
           .run();
       if (parsed.action === "end" || parsed.action === "complete") {
         endActivityFocus(row.id, database, now);
+        emitTimeChange(row.id, "user", receipt, ["actualSeconds"], database, now);
       }
       if (parsed.action === "complete") {
         database
@@ -140,6 +158,15 @@ export function changeFocus(input: unknown, database = getDatabase()) {
           .set({ userState: "completed", completedAt: now, assessment: null, updatedAt: now })
           .where(eq(activities.id, row.id))
           .run();
+        enqueueEvent(
+          "activity.status_changed",
+          { ...row, userState: "completed", completedAt: now },
+          "user",
+          receipt,
+          database,
+          now,
+          row.userState,
+        );
       }
     },
     database,
@@ -191,7 +218,7 @@ export function saveWorkLog(input: unknown, database = getDatabase()) {
     "save-work-log",
     parsed,
     [parsed.activityId],
-    (_receipt, now) => {
+    (receipt, now) => {
       const row = getActivity(parsed.activityId, database);
       const existing = database.select().from(workLogs).where(eq(workLogs.id, parsed.id)).get();
       if (existing && existing.activityId !== parsed.activityId)
@@ -224,6 +251,7 @@ export function saveWorkLog(input: unknown, database = getDatabase()) {
             createdAt: now,
           })
           .run();
+      emitTimeChange(row.id, "user", receipt, ["actualSeconds"], database, now);
     },
     database,
   );
@@ -234,12 +262,13 @@ export function deleteWorkLog(input: unknown, database = getDatabase()) {
     "delete-work-log",
     parsed,
     [],
-    (receipt) => {
+    (receipt, now) => {
       const existing = database.select().from(workLogs).where(eq(workLogs.id, parsed.id)).get();
       if (!existing) throw new ActivityPersistenceError("invalid-input", "Work log not found.");
       receipt.activityIds = [existing.activityId];
       adjustBaselines(existing, 0, database);
       database.delete(workLogs).where(eq(workLogs.id, existing.id)).run();
+      emitTimeChange(existing.activityId, "user", receipt, ["actualSeconds"], database, now);
     },
     database,
   );

@@ -19,7 +19,8 @@ it("migrates password auth without replacing the owner or invalidating existing 
       "CREATE TABLE __drizzle_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, hash TEXT NOT NULL, created_at NUMERIC)",
     );
     previous.transaction(() => {
-      for (const migration of migrations.slice(0, -1)) {
+      // Everything before 0015_oidc_owner_login, the migration under test.
+      for (const migration of migrations.slice(0, 15)) {
         for (const statement of migration.sql) previous.exec(statement);
         previous
           .prepare("INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)")

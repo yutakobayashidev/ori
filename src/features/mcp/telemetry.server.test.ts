@@ -10,6 +10,7 @@ import {
 } from "@opentelemetry/sdk-metrics";
 import { NodeSDK } from "@opentelemetry/sdk-node";
 import { handleMcpRequest, registerResearchTools } from "./http.server";
+import { traceEventDelivery } from "../mcp-events/telemetry.server";
 
 vi.mock("./oauth.server", () => ({ authorizeMcpRequest: async () => null }));
 const spans = new InMemorySpanExporter();
@@ -170,4 +171,56 @@ it("marks unexpected handler exceptions as MCP errors", async () => {
       }),
     ]),
   );
+});
+
+it("traces event retry metadata while preserving responses, validation and thrown errors", async () => {
+  const input = { name: "activity.created", eventId: "event", subscriptionId: "sub", attempt: 1 };
+  const failure = new Error("private callback credential");
+  await expect(
+    traceEventDelivery(input, async () => {
+      throw failure;
+    }),
+  ).rejects.toBe(failure);
+  await expect(
+    traceEventDelivery({ ...input, attempt: 2 }, async () => ({
+      status: 503,
+      body: "private body",
+    })),
+  ).resolves.toEqual({ status: 503, body: "private body" });
+  await expect(
+    traceEventDelivery(
+      { ...input, attempt: 3 },
+      async () => ({ status: 200, body: "wrong challenge" }),
+      () => {
+        throw failure;
+      },
+    ),
+  ).rejects.toBe(failure);
+  await expect(
+    traceEventDelivery({ ...input, attempt: 4 }, async () => ({ status: 204, body: "" })),
+  ).resolves.toEqual({ status: 204, body: "" });
+  await processor.forceFlush();
+  const attempts = spans.getFinishedSpans();
+  expect(attempts.map((span) => span.attributes["mcp.delivery.attempt"])).toEqual([1, 2, 3, 4]);
+  expect(attempts.map((span) => span.attributes["error.type"])).toEqual([
+    "transport_error",
+    "503",
+    "validation_error",
+    undefined,
+  ]);
+  expect(attempts.map((span) => span.status.code)).toEqual([
+    SpanStatusCode.ERROR,
+    SpanStatusCode.ERROR,
+    SpanStatusCode.ERROR,
+    SpanStatusCode.UNSET,
+  ]);
+  expect(
+    JSON.stringify(
+      attempts.map((span) => ({
+        attributes: span.attributes,
+        events: span.events,
+        status: span.status,
+      })),
+    ),
+  ).not.toContain("private");
 });

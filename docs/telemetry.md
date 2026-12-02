@@ -28,7 +28,9 @@ trace. Long agent sessions can otherwise exceed Tempo's per-trace size limit and
 lose later MCP spans. This also keeps a caller's sampling decision from hiding
 server diagnostics. Child operations stay in the request's trace; normal W3C
 injection propagates that new trace downstream. It does not expose the client's
-conversation or reasoning. MCP event delivery and its worker were removed.
+conversation or reasoning. Each MCP event or muse-link delivery attempt is a
+client span named `mcp.event <name>` with the event ID, subscription ID, attempt
+number and HTTP status; URLs, credentials and bodies are not recorded.
 
 Tool arguments and results are not captured by the SDK. Its traces can contain
 resource URIs and handler exception/error messages, so keep the collector and
