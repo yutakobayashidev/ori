@@ -37,7 +37,8 @@
   ],
   // Nitro is a production build plugin; React DOM is loaded by TanStack Start/chapplin.
   // Axe is used only by the Playwright fixture, which fallow classifies as production code.
-  "ignoreDependencies": ["nitro", "react-dom", "@axe-core/playwright"],
+  // @shadcn/lint is loaded by name from lint.jsPlugins in vite.config.ts.
+  "ignoreDependencies": ["nitro", "react-dom", "@axe-core/playwright", "@shadcn/lint"],
   "overrides": [
     {
       // Members are consumed through base.extend() in activity-fixtures.ts by the integration tests.

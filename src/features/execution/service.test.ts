@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createServer, type Server } from "node:http";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { startActivityExecution, listExecutionRuns, executionScopeIsValid } from "./service.server";
 import { createExecutionTools } from "./tools.server";
 import { executionEvents, executionArtifact } from "./http.server";

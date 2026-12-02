@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { expect, it, vi } from "vite-plus/test";
 import type { Activity } from "../activities/model";
 import { DayPlanPicker, DaySelectionControls } from "./day-plan-picker";
 import type { DaySelection, DaySelectionChange } from "./model";

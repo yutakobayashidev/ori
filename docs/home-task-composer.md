@@ -33,7 +33,7 @@ Keep it server-side; never use a `VITE_` or public environment prefix. For a loc
 shell, load the ignored `.env` before starting the server, for example:
 
 ```sh
-node --env-file=.env node_modules/vite/bin/vite.js --host 127.0.0.1 --port 3000
+node --env-file=.env node_modules/vite-plus/bin/vp dev --host 127.0.0.1 --port 3000
 ```
 
 For production, supply the same environment variable to the web service. The

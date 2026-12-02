@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { assert, expect, it, vi } from "vitest";
+import { assert, expect, it, vi } from "vite-plus/test";
 import { researchEvents } from "./events.server";
 
 it("streams the initial state and pushes updates without another HTTP request", async () => {

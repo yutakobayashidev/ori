@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { assert, beforeEach, expect, it, vi } from "vitest";
+import { assert, beforeEach, expect, it, vi } from "vite-plus/test";
 import type { Connection } from "../connections/model";
 import { createResearchTools } from "./agent-tools.server";
 

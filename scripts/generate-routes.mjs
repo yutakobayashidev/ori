@@ -1,5 +1,5 @@
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import { createServer } from "vite";
+import { createServer } from "vite-plus";
 
 const server = await createServer({
   configFile: false,

@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { LoginPage } from "./auth-page";
 
 it("offers an OIDC redirect without collecting local credentials", () => {

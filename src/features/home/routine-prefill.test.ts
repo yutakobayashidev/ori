@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 import type { RoutineField } from "../routines/routine-model";
 import type { RoutineCandidate } from "./task-intent";
 import { routinePrefillPlan } from "./routine-prefill";

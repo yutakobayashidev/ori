@@ -44,6 +44,7 @@ export function DueDatePicker({
       new Date(`${value}T12:00:00`).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
+        // oxlint-disable-next-line react/purity -- reads the clock at render on purpose
         ...(value.slice(0, 4) !== String(new Date().getFullYear()) ? { year: "numeric" } : {}),
       }));
 

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { openDatabase } from "../storage/database.server";
 import { authSessions, oidcLoginRequests, workspaceOwner } from "../storage/schema";
 import { completeOnboarding, getSession, signInWithOidc } from "./auth.server";

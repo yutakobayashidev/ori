@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { type CodexResearchInput, executeCodexResearch } from "./codex-provider.server";
 const fake = vi.hoisted(() => ({
   register:

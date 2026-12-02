@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vite-plus/test";
 import { createExecutionTools } from "./tools.server";
 const mocks = vi.hoisted(() => ({
   valid: vi.fn<() => Promise<boolean>>(),

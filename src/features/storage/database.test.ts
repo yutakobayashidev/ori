@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { and, eq, sql } from "drizzle-orm";
 import Database from "better-sqlite3";
 import { getActivityContext } from "../activities/repository.server";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { backupDatabase } from "./backup.server";
 import { type AppDatabase, openDatabase } from "./database.server";
 import { migrations } from "./migrations.generated";

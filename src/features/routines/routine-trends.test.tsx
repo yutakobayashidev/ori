@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { RoutineTrends } from "./routine-trends";
 import { at, measurementRoutine, measurementHistory } from "./routine-measurements.fixtures";
 

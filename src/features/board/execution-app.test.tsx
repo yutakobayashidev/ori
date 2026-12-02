@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vite-plus/test";
 import { ExecutionToolResult } from "./execution-app";
 import { executionRun } from "#/features/execution/model";
 import { workspaceAppResource } from "#/features/mcp/app-resource";

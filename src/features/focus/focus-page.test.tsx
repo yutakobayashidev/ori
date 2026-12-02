@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vite-plus/test";
 import type { Activity } from "#/features/activities/model";
 import type { FocusContext } from "./model";
 import { FocusPage } from "./focus-page";

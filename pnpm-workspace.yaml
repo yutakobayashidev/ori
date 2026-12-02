@@ -1,3 +1,10 @@
+saveExact: true
+pmOnFail: error
+minimumReleaseAge: 4320
+catalogMode: strict
+cleanupUnusedCatalogs: true
+# @modelcontextprotocol/server is a pkg.pr.new build whose own dependencies are URLs too.
+blockExoticSubdeps: false
 allowBuilds:
   better-sqlite3: false
   esbuild: true
@@ -5,3 +12,80 @@ allowBuilds:
 patchedDependencies:
   "@yuta/bird@0.10.1": patches/@yuta__bird@0.10.1.patch
   chapplin@1.3.1: patches/chapplin@1.3.1.patch
+catalog:
+  "@axe-core/playwright": 4.11.1
+  "@base-ui/react": 1.8.0
+  "@dnd-kit/core": 6.3.1
+  "@modelcontextprotocol/ext-apps": 2.0.3
+  "@modelcontextprotocol/sdk": 1.32.1
+  "@modelcontextprotocol/server": https://pkg.pr.new/@modelcontextprotocol/server@5a07386
+  "@opentelemetry/api": 1.10.0
+  "@opentelemetry/core": 3.0.0
+  "@opentelemetry/exporter-metrics-otlp-proto": 0.300.0
+  "@opentelemetry/exporter-trace-otlp-proto": 0.300.0
+  "@opentelemetry/resources": 3.0.0
+  "@opentelemetry/sdk-metrics": 3.0.0
+  "@opentelemetry/sdk-node": 0.300.0
+  "@opentelemetry/sdk-trace": 3.0.0
+  "@playwright/test": 1.61.1
+  "@shadcn/helpers": 0.2.0
+  "@shadcn/lint": 0.2.0
+  "@shadcn/react": 0.3.1
+  "@tailwindcss/vite": 4.3.3
+  "@tanstack/react-query": 5.101.2
+  "@tanstack/react-router": 1.170.17
+  "@tanstack/react-router-ssr-query": 1.167.1
+  "@tanstack/react-start": 1.168.27
+  "@testing-library/dom": 10.4.1
+  "@testing-library/jest-dom": 6.9.1
+  "@testing-library/react": 16.3.2
+  "@types/better-sqlite3": 9.6.0
+  "@types/node": 26.1.1
+  "@types/react": 19.2.17
+  "@types/react-dom": 19.2.3
+  "@types/sanitize-html": 2.16.1
+  "@vitejs/plugin-react": 6.0.3
+  "@yuta/bird": 0.10.1
+  ai: 7.0.118
+  better-sqlite3: 13.0.3
+  chapplin: 1.3.1
+  class-variance-authority: 0.7.1
+  cn: 0.4.0
+  drizzle-kit: 0.31.11
+  drizzle-orm: 0.45.3
+  fallow: 3.32.0
+  jose: 6.2.15
+  jsdom: 29.1.1
+  lucide-react: 1.48.0
+  motion: 13.5.1
+  nitro: 3.0.260610-beta
+  openid-client: 6.8.9
+  orval: 8.24.0
+  react: 19.2.7
+  react-dom: 19.2.7
+  remark-gfm: 4.0.1
+  sanitize-html: 2.17.7
+  shadcn: 4.21.0
+  streamdown: 2.6.0
+  tailwindcss: 4.3.3
+  tsx: 4.23.12
+  tw-animate-css: 1.4.0
+  typescript: 7.0.2
+  usewebmcp: 5.1.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vite-plugin-singlefile: 2.3.3
+  vite-plus: 1.8.0
+  zod: 4.4.3
+overrides:
+  vite@*: "catalog:"
+minimumReleaseAgeExclude:
+  - vite-plus
+  - "@voidzero-dev/*"
+  - oxlint
+  - "@oxlint/*"
+  - tsrs
+  - "@tsrs/*"
+  - oxfmt
+  - "@oxfmt/*"
+  - vitest
+  - "@vitest/*"

@@ -142,12 +142,14 @@ export function RoutineRecorder({
   const doneOnly = routine.steps.every((step) => step.fields.length === 0);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [scheduleId, setScheduleId] = useState(
+    // oxlint-disable-next-line react/purity -- reads the clock at render on purpose
     initialScheduleId ?? inferRoutineSchedule(routine.schedules, new Date()) ?? "",
   );
   const [value, setValue] = useState<RoutineValues>(initialValues);
   const [when, setWhen] = useState("");
   const [dateOverride, setDateOverride] = useState("");
   const selectedSchedule = routine.schedules.find((item) => item.id === scheduleId);
+  // oxlint-disable-next-line react/purity -- reads the clock at render on purpose
   const actualDate = when ? new Date(when) : new Date();
   const validDate = Number.isFinite(actualDate.getTime());
   const routineDate =
@@ -299,6 +301,7 @@ export function RoutineRecorder({
                 }}
                 disabled={busy}
                 recordedFor={
+                  // oxlint-disable-next-line react/purity -- reads the clock at render on purpose
                   routine.steps.length > 1 ? when || localDateTime(new Date()) : undefined
                 }
               />

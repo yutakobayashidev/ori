@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { safeReturnTo } from "./return-to";
 
 it("keeps the selected view through login", () => {

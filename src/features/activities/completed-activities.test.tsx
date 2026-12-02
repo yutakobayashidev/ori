@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vite-plus/test";
 import { CompletedActivities } from "./completed-activities";
 import { ActivityStoreProvider, type ActivityStore } from "./activity-store";
 import type { Activity } from "./model";

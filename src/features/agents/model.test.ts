@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { agentReport, lane, orderedAgents, sessionKey, rowKey } from "./model";
 import { agentRow } from "./agents.fixtures";
 it("places blocked and error states ahead of completed work", () => {

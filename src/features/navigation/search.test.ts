@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { validateWorkspaceSearch } from "./search";
 
 it("discards malformed navigation state rather than breaking the page", () => {

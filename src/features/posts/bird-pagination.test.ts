@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { TwitterClient } from "@yuta/bird";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 
 type Timeline = "search" | "user" | "list";
 

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { expect, it, vi } from "vite-plus/test";
 import type { ResearchPost } from "../platforms/types";
 import type { CitationTarget } from "../research/use-citation-navigation";
 import { ResearchColumn } from "./deck-column";

@@ -1,4 +1,4 @@
-import { build } from "vite";
+import { build } from "vite-plus";
 
 for (const entry of ["backup-database"]) {
   await build({

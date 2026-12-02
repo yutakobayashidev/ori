@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { messageSourceText } from "./message-text.server";
 
 it("turns rich messages into readable paragraphs, line breaks and link destinations", () => {

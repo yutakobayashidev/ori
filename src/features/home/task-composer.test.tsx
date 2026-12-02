@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createRef, useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { TaskIntentResult } from "./task-intent";
 import { TaskComposer, type RoutinePreviewProps } from "./task-composer";
 import type { ReactNode } from "react";
