@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-caller-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  # Runs in the flake's dev shell, the same environment as local development.
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Nix
+        uses: nixbuild/nix-quick-install-action@v36
+        with:
+          github_access_token: ${{ github.token }}
+          nix_conf: |
+            access-tokens = github.com=${{ github.token }}
+      - run: nix develop -c pnpm install --frozen-lockfile
+      - run: nix develop -c pnpm typecheck
+      - run: nix develop -c pnpm lint
+      - run: nix develop -c pnpm check:cycles
+      - run: nix develop -c pnpm test
+
+  gha-lint:
+    permissions:
+      contents: read
+    uses: zunoser/reusable-workflows/.github/workflows/gha-lint.yml@e49f925999603cbfad56971e70f7e08d3e895541 # v1.3.1
+
+  # Add every new job to needs.
+  ci-gate:
+    if: always()
+    needs: [node, gha-lint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
